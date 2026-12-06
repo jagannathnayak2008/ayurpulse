@@ -320,8 +320,8 @@ export function DoctorDashboardScreen({
       </div>
 
       <div className="notice-box" role="note">
-        Demo view: replies are saved only in this browser and are not real
-        medical advice.
+        Demo view: replies are saved in the database but are not real medical
+        advice. Use made-up data only.
       </div>
 
       {authError && (
@@ -384,7 +384,7 @@ export function DoctorDashboardScreen({
                     id={`reply-${item.id}`}
                     rows={2}
                     className={`text-area${error ? ' has-error' : ''}`}
-                    placeholder="Write a brief follow-up note (no diagnosis or medicine suggestions)"
+                    placeholder="Write your reply to the patient"
                     value={draft}
                     disabled={isSending}
                     onChange={(e) => {

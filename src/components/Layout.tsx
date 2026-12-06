@@ -30,7 +30,7 @@ export function Layout({ currentScreen, onNavigate, children }: LayoutProps) {
               </span>
               <span className="brand-title">AyurPulse</span>
             </button>
-            <span className="brand-tag">Day 1 Demo</span>
+            <span className="brand-tag">Practice demo</span>
           </div>
 
           <nav className="nav-bar" aria-label="Primary navigation">
