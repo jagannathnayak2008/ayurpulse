@@ -60,8 +60,8 @@ export function Layout({ currentScreen, onNavigate, children }: LayoutProps) {
       <main className="main-content">{children}</main>
 
       <footer className="app-footer">
-        AyurPulse Day 1 Prototype &bull; Stored only in this browser &bull; Not
-        for real clinical decisions
+        AyurPulse Prototype &bull; Made-up demo data only &bull; Not for real
+        clinical decisions
       </footer>
     </div>
   )

@@ -6,34 +6,22 @@ import { CaseSavedScreen } from './features/intake/CaseSavedScreen'
 import { PatientFormScreen } from './features/intake/PatientFormScreen'
 import { LandingScreen } from './features/landing/LandingScreen'
 import { MyRecordsScreen } from './features/records/MyRecordsScreen'
-import {
-  addDemoReply,
-  getCases,
-  getCasesForDoctor,
-  saveCase,
-} from './services/caseStorage'
+import { ensurePatientSessionAndSaveCase } from './services/caseService'
 import { IntakeCase, NewCaseInput, ScreenId, WarningKey } from './types/case'
 
 export function App() {
   const [screen, setScreen] = useState<ScreenId>('landing')
-  const [cases, setCases] = useState<IntakeCase[]>(() => getCases())
   const [lastSavedCase, setLastSavedCase] = useState<IntakeCase | null>(null)
   const [urgentWarnings, setUrgentWarnings] = useState<WarningKey[]>([])
   const [urgentCaseSaved, setUrgentCaseSaved] = useState(false)
 
-  const refreshCases = () => {
-    setCases(getCases())
-  }
-
   const handleNavigate = (nextScreen: ScreenId) => {
-    refreshCases()
     setScreen(nextScreen)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleSubmitCase = (input: NewCaseInput) => {
-    const created = saveCase(input)
-    refreshCases()
+  const handleSubmitCase = async (input: NewCaseInput) => {
+    const created = await ensurePatientSessionAndSaveCase(input)
 
     if (created.isUrgent) {
       setUrgentWarnings(created.warnings)
@@ -53,17 +41,10 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleAddReply = (caseId: string, replyText: string) => {
-    addDemoReply(caseId, replyText)
-    refreshCases()
-  }
-
-  const doctorCases = getCasesForDoctor()
-
   return (
     <Layout currentScreen={screen} onNavigate={handleNavigate}>
       {screen === 'landing' && (
-        <LandingScreen onNavigate={handleNavigate} caseCount={cases.length} />
+        <LandingScreen onNavigate={handleNavigate} />
       )}
 
       {screen === 'form' && (
@@ -90,15 +71,11 @@ export function App() {
       )}
 
       {screen === 'records' && (
-        <MyRecordsScreen cases={cases} onNavigate={handleNavigate} />
+        <MyRecordsScreen onNavigate={handleNavigate} />
       )}
 
       {screen === 'doctor' && (
-        <DoctorDashboardScreen
-          cases={doctorCases}
-          onAddReply={handleAddReply}
-          onNavigate={handleNavigate}
-        />
+        <DoctorDashboardScreen onNavigate={handleNavigate} />
       )}
     </Layout>
   )

@@ -1,24 +1,144 @@
-import { FormEvent, useState } from 'react'
+import type { User } from '@supabase/supabase-js'
+import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { CaseDetailsCard } from '../../components/CaseDetailsCard'
+import {
+  checkCurrentDoctorSession,
+  getAllCasesForDoctor,
+  insertDoctorReply,
+  signInDoctorWithPassword,
+  signOutDoctor,
+} from '../../services/caseService'
 import { IntakeCase, ScreenId } from '../../types/case'
 
 interface DoctorDashboardScreenProps {
-  cases: IntakeCase[]
-  onAddReply: (caseId: string, replyText: string) => void
   onNavigate: (screen: ScreenId) => void
 }
 
 export function DoctorDashboardScreen({
-  cases,
-  onAddReply,
   onNavigate,
 }: DoctorDashboardScreenProps) {
+  const [doctorUser, setDoctorUser] = useState<User | null>(null)
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true)
+  const [authError, setAuthError] = useState<string | null>(null)
+
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loginErrors, setLoginErrors] = useState<{
+    email?: string
+    password?: string
+  }>({})
+  const [isSigningIn, setIsSigningIn] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
+
+  const [cases, setCases] = useState<IntakeCase[]>([])
+  const [isLoadingCases, setIsLoadingCases] = useState(false)
+  const [casesError, setCasesError] = useState<string | null>(null)
+
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [replyErrors, setReplyErrors] = useState<Record<string, string>>({})
+  const [sendingCaseId, setSendingCaseId] = useState<string | null>(null)
 
-  const urgentCount = cases.filter((item) => item.isUrgent).length
+  const loadCases = useCallback(async () => {
+    setIsLoadingCases(true)
+    setCasesError(null)
+    try {
+      const allCases = await getAllCasesForDoctor()
+      setCases(allCases)
+    } catch (err) {
+      setCasesError(
+        err instanceof Error ? err.message : 'Failed to load patient cases.'
+      )
+    } finally {
+      setIsLoadingCases(false)
+    }
+  }, [])
 
-  const handleReplySubmit = (
+  useEffect(() => {
+    let active = true
+    const verifySession = async () => {
+      setIsCheckingAuth(true)
+      setAuthError(null)
+      try {
+        const result = await checkCurrentDoctorSession()
+        if (!active) return
+        if (result.notDoctorMessage) {
+          setAuthError(result.notDoctorMessage)
+        }
+        setDoctorUser(result.isDoctor ? result.user : null)
+        if (result.isDoctor) {
+          await loadCases()
+        }
+      } catch (err) {
+        if (!active) return
+        setAuthError(
+          err instanceof Error
+            ? err.message
+            : 'Could not verify doctor session.'
+        )
+        setDoctorUser(null)
+      } finally {
+        if (active) {
+          setIsCheckingAuth(false)
+        }
+      }
+    }
+
+    void verifySession()
+    return () => {
+      active = false
+    }
+  }, [loadCases])
+
+  const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setAuthError(null)
+
+    const nextErrors: { email?: string; password?: string } = {}
+    if (!email.trim()) {
+      nextErrors.email = 'Please enter your email.'
+    }
+    if (!password) {
+      nextErrors.password = 'Please enter your password.'
+    }
+    setLoginErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) {
+      return
+    }
+
+    setIsSigningIn(true)
+    try {
+      const verifiedUser = await signInDoctorWithPassword(email, password)
+      setDoctorUser(verifiedUser)
+      setPassword('')
+      await loadCases()
+    } catch (err) {
+      setDoctorUser(null)
+      setAuthError(
+        err instanceof Error ? err.message : 'Could not sign in as doctor.'
+      )
+    } finally {
+      setIsSigningIn(false)
+    }
+  }
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true)
+    setAuthError(null)
+    try {
+      await signOutDoctor()
+      setDoctorUser(null)
+      setCases([])
+      setCasesError(null)
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Could not sign out.'
+      )
+    } finally {
+      setIsSigningOut(false)
+    }
+  }
+
+  const handleReplySubmit = async (
     event: FormEvent<HTMLFormElement>,
     caseId: string
   ) => {
@@ -32,14 +152,132 @@ export function DoctorDashboardScreen({
       return
     }
 
-    onAddReply(caseId, text)
-    setDrafts((prev) => ({ ...prev, [caseId]: '' }))
+    setSendingCaseId(caseId)
     setReplyErrors((prev) => {
       const next = { ...prev }
       delete next[caseId]
       return next
     })
+
+    try {
+      await insertDoctorReply(caseId, text)
+      setDrafts((prev) => ({ ...prev, [caseId]: '' }))
+      await loadCases()
+    } catch (err) {
+      setReplyErrors((prev) => ({
+        ...prev,
+        [caseId]:
+          err instanceof Error ? err.message : 'Failed to send reply.',
+      }))
+    } finally {
+      setSendingCaseId(null)
+    }
   }
+
+  if (isCheckingAuth) {
+    return (
+      <div className="stack-lg">
+        <h1 className="page-title">Doctor Dashboard</h1>
+        <div className="card" role="status">
+          Checking doctor sign-in status...
+        </div>
+      </div>
+    )
+  }
+
+  if (!doctorUser) {
+    return (
+      <div className="stack-lg">
+        <div className="stack-sm">
+          <h1 className="page-title">Doctor Sign In</h1>
+          <p className="page-subtitle">
+            Sign in with a verified doctor email and password to view all
+            patient cases and post replies.
+          </p>
+        </div>
+
+        <form className="card stack-md" onSubmit={handleLoginSubmit} noValidate>
+          <div className="field-group">
+            <label htmlFor="doctor-email" className="field-label">
+              Email
+            </label>
+            <input
+              id="doctor-email"
+              type="email"
+              autoComplete="email"
+              className={`text-input${loginErrors.email ? ' has-error' : ''}`}
+              placeholder="doctor@example.com"
+              value={email}
+              disabled={isSigningIn}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                if (loginErrors.email) {
+                  setLoginErrors((prev) => ({ ...prev, email: undefined }))
+                }
+              }}
+              aria-invalid={Boolean(loginErrors.email)}
+            />
+            {loginErrors.email && (
+              <span className="field-error" role="status">
+                {loginErrors.email}
+              </span>
+            )}
+          </div>
+
+          <div className="field-group">
+            <label htmlFor="doctor-password" className="field-label">
+              Password
+            </label>
+            <input
+              id="doctor-password"
+              type="password"
+              autoComplete="current-password"
+              className={`text-input${loginErrors.password ? ' has-error' : ''}`}
+              placeholder="Enter password"
+              value={password}
+              disabled={isSigningIn}
+              onChange={(e) => {
+                setPassword(e.target.value)
+                if (loginErrors.password) {
+                  setLoginErrors((prev) => ({ ...prev, password: undefined }))
+                }
+              }}
+              aria-invalid={Boolean(loginErrors.password)}
+            />
+            {loginErrors.password && (
+              <span className="field-error" role="status">
+                {loginErrors.password}
+              </span>
+            )}
+          </div>
+
+          {isSigningIn && (
+            <div className="notice-box" role="status">
+              Signing in and verifying doctor account...
+            </div>
+          )}
+
+          {authError && (
+            <div className="notice-box" role="alert">
+              {authError}
+            </div>
+          )}
+
+          <div className="btn-row">
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={isSigningIn}
+            >
+              {isSigningIn ? 'Signing in...' : 'Sign in'}
+            </button>
+          </div>
+        </form>
+      </div>
+    )
+  }
+
+  const urgentCount = cases.filter((item) => item.isUrgent).length
 
   return (
     <div className="stack-lg">
@@ -50,6 +288,9 @@ export function DoctorDashboardScreen({
             Urgent cases are listed first. Replies saved here appear in My
             Records labelled &ldquo;Demo reply&rdquo;.
           </p>
+          {doctorUser.email && (
+            <span className="muted-text">Signed in as {doctorUser.email}</span>
+          )}
         </div>
 
         <div className="btn-row">
@@ -59,6 +300,22 @@ export function DoctorDashboardScreen({
               Urgent: {urgentCount}
             </span>
           )}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={isLoadingCases}
+            onClick={() => void loadCases()}
+          >
+            {isLoadingCases ? 'Refreshing...' : 'Refresh'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-subtle"
+            disabled={isSigningOut}
+            onClick={() => void handleSignOut()}
+          >
+            {isSigningOut ? 'Signing out...' : 'Sign out'}
+          </button>
         </div>
       </div>
 
@@ -67,7 +324,25 @@ export function DoctorDashboardScreen({
         medical advice.
       </div>
 
-      {cases.length === 0 ? (
+      {authError && (
+        <div className="notice-box" role="alert">
+          {authError}
+        </div>
+      )}
+
+      {isLoadingCases && (
+        <div className="card" role="status">
+          Loading patient cases...
+        </div>
+      )}
+
+      {casesError && (
+        <div className="notice-box" role="alert">
+          <strong>Error loading cases:</strong> {casesError}
+        </div>
+      )}
+
+      {!isLoadingCases && !casesError && cases.length === 0 && (
         <div className="card stack-md">
           <h2 className="section-title">No patient cases submitted yet</h2>
           <p className="page-subtitle">
@@ -84,16 +359,19 @@ export function DoctorDashboardScreen({
             </button>
           </div>
         </div>
-      ) : (
+      )}
+
+      {!isLoadingCases && cases.length > 0 && (
         <div className="stack-md">
           {cases.map((item) => {
             const draft = drafts[item.id] ?? ''
             const error = replyErrors[item.id]
+            const isSending = sendingCaseId === item.id
             return (
               <CaseDetailsCard key={item.id} intakeCase={item}>
                 <form
                   className="stack-sm"
-                  onSubmit={(e) => handleReplySubmit(e, item.id)}
+                  onSubmit={(e) => void handleReplySubmit(e, item.id)}
                   noValidate
                 >
                   <label
@@ -108,6 +386,7 @@ export function DoctorDashboardScreen({
                     className={`text-area${error ? ' has-error' : ''}`}
                     placeholder="Write a brief follow-up note (no diagnosis or medicine suggestions)"
                     value={draft}
+                    disabled={isSending}
                     onChange={(e) => {
                       setDrafts((prev) => ({
                         ...prev,
@@ -128,8 +407,12 @@ export function DoctorDashboardScreen({
                     </span>
                   )}
                   <div className="btn-row">
-                    <button type="submit" className="btn btn-primary">
-                      Send Demo Reply
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={isSending}
+                    >
+                      {isSending ? 'Sending...' : 'Send Demo Reply'}
                     </button>
                   </div>
                 </form>

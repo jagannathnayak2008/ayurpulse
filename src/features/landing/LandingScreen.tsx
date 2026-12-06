@@ -2,23 +2,21 @@ import { SAFETY_NOTICE, ScreenId } from '../../types/case'
 
 interface LandingScreenProps {
   onNavigate: (screen: ScreenId) => void
-  caseCount: number
 }
 
-export function LandingScreen({ onNavigate, caseCount }: LandingScreenProps) {
+export function LandingScreen({ onNavigate }: LandingScreenProps) {
   return (
     <div className="stack-lg">
       <section className="hero-card stack-md">
         <span className="badge badge-green" style={{ alignSelf: 'flex-start' }}>
-          Day 1 Prototype &bull; Made-up Demo Data
+          Made-up Demo Data Only
         </span>
         <h1 className="page-title">
-          Structured symptom intake with immediate emergency routing
+          Your health story, ready before the doctor sees you.
         </h1>
         <p className="page-subtitle">
-          AyurPulse helps patients share made-up intake notes before a doctor
-          review, screens for emergency warning signs first, and keeps every
-          record in your browser for this Day 1 demo.
+          Tell us what&apos;s wrong. We check for warning signs and organize your
+          details for a doctor to review.
         </p>
         <div className="btn-row">
           <button
@@ -33,7 +31,7 @@ export function LandingScreen({ onNavigate, caseCount }: LandingScreenProps) {
             className="btn btn-secondary"
             onClick={() => onNavigate('records')}
           >
-            My Records ({caseCount})
+            My Records
           </button>
           <button
             type="button"
@@ -46,11 +44,12 @@ export function LandingScreen({ onNavigate, caseCount }: LandingScreenProps) {
       </section>
 
       <div className="notice-box" role="note">
-        <strong>Safety &amp; scope notice:</strong> {SAFETY_NOTICE} This Day 1
-        prototype does not provide diagnoses or medicine suggestions.
+        <strong>Safety &amp; made-up data notice:</strong> {SAFETY_NOTICE} Use
+        made-up details only. This prototype does not provide diagnoses or
+        medicine suggestions.
       </div>
 
-      <section className="feature-grid" aria-label="Day 1 features">
+      <section className="feature-grid" aria-label="Core features">
         <div className="card stack-sm">
           <h2 className="section-title">1. Emergency Screening</h2>
           <p className="page-subtitle">
@@ -64,15 +63,15 @@ export function LandingScreen({ onNavigate, caseCount }: LandingScreenProps) {
           <h2 className="section-title">2. Patient Intake &amp; Records</h2>
           <p className="page-subtitle">
             Simple intake fields for made-up name, age, problem, and duration,
-            saved locally in your browser under My Records.
+            visible under My Records for the signed-in patient.
           </p>
         </div>
 
         <div className="card stack-sm">
           <h2 className="section-title">3. Doctor Dashboard</h2>
           <p className="page-subtitle">
-            Urgent cases appear first so clinicians can review and post replies
-            clearly labelled &ldquo;Demo reply&rdquo;.
+            Urgent cases appear first for signed-in doctors so they can review
+            and post replies labelled &ldquo;Demo reply&rdquo;.
           </p>
         </div>
       </section>

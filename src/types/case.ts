@@ -52,8 +52,9 @@ export interface IntakeCase {
 
 export interface NewCaseInput {
   patientName: string
-  age: string
+  age: number
   problem: string
-  duration: string
+  durationValue: number
+  durationUnit: DurationUnit
   warnings: WarningKey[]
 }

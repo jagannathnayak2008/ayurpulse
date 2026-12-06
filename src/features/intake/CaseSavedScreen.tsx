@@ -14,12 +14,12 @@ export function CaseSavedScreen({
     <div className="stack-lg">
       <section className="card stack-md">
         <span className="badge badge-green" style={{ alignSelf: 'flex-start' }}>
-          Saved Locally
+          Saved
         </span>
         <h1 className="page-title">Case Saved</h1>
         <p className="page-subtitle">
-          Your made-up intake note has been saved in this browser and is now
-          visible in My Records and the Doctor Dashboard.
+          Your made-up intake note has been saved and is now visible in My
+          Records and on the Doctor Dashboard.
         </p>
 
         {savedCase && (

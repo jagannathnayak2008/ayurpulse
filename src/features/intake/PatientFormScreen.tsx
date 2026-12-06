@@ -9,7 +9,7 @@ import {
 } from '../../types/case'
 
 interface PatientFormScreenProps {
-  onSubmitCase: (input: NewCaseInput) => void
+  onSubmitCase: (input: NewCaseInput) => Promise<void>
   onOpenUrgent: (warnings: WarningKey[], caseSaved: boolean) => void
 }
 
@@ -32,6 +32,8 @@ export function PatientFormScreen({
   const [durationAmount, setDurationAmount] = useState('')
   const [durationUnit, setDurationUnit] = useState<DurationUnit | ''>('')
   const [errors, setErrors] = useState<FormErrors>({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const toggleWarning = (key: WarningKey) => {
     setWarnings((prev) =>
@@ -68,12 +70,9 @@ export function PatientFormScreen({
     const trimmedDurationAmount = durationAmount.trim()
     if (!trimmedDurationAmount) {
       nextErrors.durationAmount = 'Please enter a duration number.'
-    } else {
-      const numericDuration = Number(trimmedDurationAmount)
-      if (!Number.isFinite(numericDuration) || numericDuration <= 0) {
-        nextErrors.durationAmount =
-          'Please enter a duration number greater than 0.'
-      }
+    } else if (!/^\d+$/.test(trimmedDurationAmount) || Number(trimmedDurationAmount) < 1) {
+      nextErrors.durationAmount =
+        'Please enter a whole duration number of 1 or more.'
     }
 
     if (!durationUnit) {
@@ -84,22 +83,35 @@ export function PatientFormScreen({
     return nextErrors
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    setSubmitError(null)
     const validationErrors = validate()
     setErrors(validationErrors)
 
-    if (Object.keys(validationErrors).length > 0) {
+    if (Object.keys(validationErrors).length > 0 || !durationUnit) {
       return
     }
 
-    onSubmitCase({
-      patientName,
-      age,
-      problem,
-      duration: `${durationAmount.trim()} ${durationUnit}`,
-      warnings,
-    })
+    setIsSubmitting(true)
+    try {
+      await onSubmitCase({
+        patientName,
+        age: Number(age.trim()),
+        problem,
+        durationValue: Number(durationAmount.trim()),
+        durationUnit,
+        warnings,
+      })
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : 'Could not save your case. Please try again.'
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const hasUrgentWarning = warnings.length > 0
@@ -132,6 +144,7 @@ export function PatientFormScreen({
                   <input
                     type="checkbox"
                     checked={checked}
+                    disabled={isSubmitting}
                     onChange={() => toggleWarning(option.key)}
                   />
                   <span>{option.label}</span>
@@ -155,6 +168,7 @@ export function PatientFormScreen({
               <button
                 type="button"
                 className="btn btn-emergency"
+                disabled={isSubmitting}
                 onClick={() => onOpenUrgent(warnings, false)}
               >
                 Open Urgent Help Alert (112)
@@ -174,6 +188,7 @@ export function PatientFormScreen({
               className={`text-input${errors.patientName ? ' has-error' : ''}`}
               placeholder="e.g., Aarav Demo"
               value={patientName}
+              disabled={isSubmitting}
               onChange={(e) => {
                 setPatientName(e.target.value)
                 if (errors.patientName) {
@@ -206,6 +221,7 @@ export function PatientFormScreen({
               className={`text-input${errors.age ? ' has-error' : ''}`}
               placeholder="e.g., 34"
               value={age}
+              disabled={isSubmitting}
               onChange={(e) => {
                 setAge(e.target.value)
                 if (errors.age) {
@@ -236,6 +252,7 @@ export function PatientFormScreen({
             className={`text-area${errors.problem ? ' has-error' : ''}`}
             placeholder="Describe the main issue in plain words (made-up demo details)"
             value={problem}
+            disabled={isSubmitting}
             onChange={(e) => {
               setProblem(e.target.value)
               if (errors.problem) {
@@ -262,12 +279,14 @@ export function PatientFormScreen({
                 id="patient-duration-value"
                 type="number"
                 min={1}
-                step="any"
+                step={1}
+                inputMode="numeric"
                 className={`text-input${
                   errors.durationAmount ? ' has-error' : ''
                 }`}
                 placeholder="e.g., 8"
                 value={durationAmount}
+                disabled={isSubmitting}
                 onChange={(e) => {
                   setDurationAmount(e.target.value)
                   if (errors.durationAmount) {
@@ -296,6 +315,7 @@ export function PatientFormScreen({
                   errors.durationUnit ? ' has-error' : ''
                 }`}
                 value={durationUnit}
+                disabled={isSubmitting}
                 onChange={(e) => {
                   setDurationUnit(e.target.value as DurationUnit | '')
                   if (errors.durationUnit) {
@@ -320,16 +340,31 @@ export function PatientFormScreen({
           </div>
         </div>
 
+        {isSubmitting && (
+          <div className="notice-box" role="status">
+            Saving your case securely...
+          </div>
+        )}
+
+        {submitError && (
+          <div className="notice-box" role="alert">
+            <strong>Could not save case:</strong> {submitError}
+          </div>
+        )}
+
         <div className="btn-row">
           <button
             type="submit"
+            disabled={isSubmitting}
             className={`btn ${
               hasUrgentWarning ? 'btn-emergency' : 'btn-primary'
             }`}
           >
-            {hasUrgentWarning
-              ? 'Save Urgent Case & Open 112 Alert'
-              : 'Save Case'}
+            {isSubmitting
+              ? 'Saving...'
+              : hasUrgentWarning
+                ? 'Save Urgent Case & Open 112 Alert'
+                : 'Save Case'}
           </button>
         </div>
       </form>

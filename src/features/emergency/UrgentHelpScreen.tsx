@@ -51,8 +51,8 @@ export function UrgentHelpScreen({
 
       {caseSaved && (
         <p style={{ margin: 0 }}>
-          Your urgent intake note has also been saved locally and placed at the
-          top of the Doctor Dashboard.
+          Your urgent intake note has also been saved and placed at the top of
+          the Doctor Dashboard.
         </p>
       )}
 

@@ -1,0 +1,341 @@
+import type { User } from '@supabase/supabase-js'
+import {
+  DoctorReply,
+  DurationUnit,
+  IntakeCase,
+  NewCaseInput,
+  WarningKey,
+} from '../types/case'
+import { supabase } from './supabaseClient'
+
+interface CaseRow {
+  id: string
+  patient_name: string
+  age: number
+  problem: string
+  duration_value: number
+  duration_unit: DurationUnit | string
+  warnings: string[] | null
+  created_at?: string | null
+  user_id?: string | null
+  patient_id?: string | null
+}
+
+interface ReplyRow {
+  id: string
+  case_id: string
+  message: string
+  created_at?: string | null
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) {
+    return error.message
+  }
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof (error as { message: unknown }).message === 'string'
+  ) {
+    return (error as { message: string }).message
+  }
+  return fallback
+}
+
+function mapReplyRow(row: ReplyRow): DoctorReply {
+  return {
+    id: String(row.id),
+    text: row.message,
+    createdAt: row.created_at ?? '',
+    label: 'Demo reply',
+  }
+}
+
+function mapCaseRow(row: CaseRow, replyRows: ReplyRow[]): IntakeCase {
+  const warnings = Array.isArray(row.warnings)
+    ? (row.warnings as WarningKey[])
+    : []
+
+  return {
+    id: String(row.id),
+    patientName: row.patient_name,
+    age: String(row.age),
+    problem: row.problem,
+    duration: `${row.duration_value} ${row.duration_unit}`,
+    warnings,
+    isUrgent: warnings.length > 0,
+    createdAt: row.created_at ?? '',
+    replies: replyRows.map(mapReplyRow),
+  }
+}
+
+function groupRepliesByCase(rows: ReplyRow[]): Map<string, ReplyRow[]> {
+  const grouped = new Map<string, ReplyRow[]>()
+  for (const row of rows) {
+    const caseId = String(row.case_id)
+    const list = grouped.get(caseId) ?? []
+    list.push(row)
+    grouped.set(caseId, list)
+  }
+  return grouped
+}
+
+/**
+ * Sorts cases with urgent cases first, then newest first within each group.
+ */
+export function sortCasesUrgentFirst(cases: IntakeCase[]): IntakeCase[] {
+  return [...cases].sort((a, b) => {
+    if (a.isUrgent !== b.isUrgent) {
+      return a.isUrgent ? -1 : 1
+    }
+    const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0
+    const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0
+    return timeB - timeA
+  })
+}
+
+async function fetchRepliesForCases(caseIds: string[]): Promise<ReplyRow[]> {
+  if (caseIds.length === 0) return []
+  const { data, error } = await supabase
+    .from('replies')
+    .select('*')
+    .in('case_id', caseIds)
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    throw new Error(getErrorMessage(error, 'Failed to load replies.'))
+  }
+  return (data ?? []) as ReplyRow[]
+}
+
+/**
+ * Ensures there is an active session (signing in anonymously if none exists)
+ * and inserts a new intake case into the Supabase `cases` table.
+ */
+export async function ensurePatientSessionAndSaveCase(
+  input: NewCaseInput
+): Promise<IntakeCase> {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession()
+  if (sessionError) {
+    throw new Error(
+      getErrorMessage(sessionError, 'Could not check your session.')
+    )
+  }
+
+  if (!sessionData.session) {
+    const { data: anonData, error: anonError } =
+      await supabase.auth.signInAnonymously()
+    if (anonError || !anonData.session) {
+      throw new Error(
+        getErrorMessage(anonError, 'Could not start an anonymous session.')
+      )
+    }
+  }
+
+  const { data, error } = await supabase
+    .from('cases')
+    .insert({
+      patient_name: input.patientName.trim(),
+      age: input.age,
+      problem: input.problem.trim(),
+      duration_value: input.durationValue,
+      duration_unit: input.durationUnit,
+      warnings: [...input.warnings],
+    })
+    .select('*')
+    .single()
+
+  if (error || !data) {
+    throw new Error(getErrorMessage(error, 'Failed to save your case.'))
+  }
+
+  return mapCaseRow(data as CaseRow, [])
+}
+
+/**
+ * Loads only the signed-in patient's cases and their replies.
+ */
+export async function getMyPatientCases(): Promise<{
+  signedIn: boolean
+  cases: IntakeCase[]
+}> {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession()
+  if (sessionError) {
+    throw new Error(
+      getErrorMessage(sessionError, 'Could not check your session.')
+    )
+  }
+
+  const session = sessionData.session
+  if (!session) {
+    return { signedIn: false, cases: [] }
+  }
+
+  const { data: caseData, error: casesError } = await supabase
+    .from('cases')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (casesError) {
+    throw new Error(getErrorMessage(casesError, 'Failed to load your cases.'))
+  }
+
+  const userId = session.user.id
+  const ownRows = ((caseData ?? []) as CaseRow[]).filter((row) => {
+    if (typeof row.user_id === 'string') return row.user_id === userId
+    if (typeof row.patient_id === 'string') return row.patient_id === userId
+    return true
+  })
+
+  if (ownRows.length === 0) {
+    return { signedIn: true, cases: [] }
+  }
+
+  const replyRows = await fetchRepliesForCases(ownRows.map((row) => row.id))
+  const grouped = groupRepliesByCase(replyRows)
+
+  return {
+    signedIn: true,
+    cases: ownRows.map((row) =>
+      mapCaseRow(row, grouped.get(String(row.id)) ?? [])
+    ),
+  }
+}
+
+async function isUserDoctor(userId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('doctors')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(
+      getErrorMessage(error, 'Could not verify doctor permissions.')
+    )
+  }
+  return Boolean(data)
+}
+
+/**
+ * Checks whether an authenticated non-anonymous user is in the `doctors` table.
+ */
+export async function checkCurrentDoctorSession(): Promise<{
+  user: User | null
+  isDoctor: boolean
+  notDoctorMessage?: string
+}> {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession()
+  if (sessionError) {
+    throw new Error(
+      getErrorMessage(sessionError, 'Could not check your session.')
+    )
+  }
+
+  const session = sessionData.session
+  if (!session || session.user.is_anonymous) {
+    return { user: null, isDoctor: false }
+  }
+
+  const verified = await isUserDoctor(session.user.id)
+  if (!verified) {
+    await supabase.auth.signOut()
+    return {
+      user: null,
+      isDoctor: false,
+      notDoctorMessage: 'This account is not a doctor',
+    }
+  }
+
+  return { user: session.user, isDoctor: true }
+}
+
+/**
+ * Signs in a doctor with email and password, then verifies membership in `doctors`.
+ */
+export async function signInDoctorWithPassword(
+  email: string,
+  password: string
+): Promise<User> {
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  })
+
+  if (error || !data.user) {
+    throw new Error(getErrorMessage(error, 'Failed to sign in.'))
+  }
+
+  let verified = false
+  try {
+    verified = await isUserDoctor(data.user.id)
+  } catch (err) {
+    await supabase.auth.signOut()
+    throw err
+  }
+
+  if (!verified) {
+    await supabase.auth.signOut()
+    throw new Error('This account is not a doctor')
+  }
+
+  return data.user
+}
+
+/**
+ * Signs out the current Supabase auth user.
+ */
+export async function signOutDoctor(): Promise<void> {
+  const { error } = await supabase.auth.signOut()
+  if (error) {
+    throw new Error(getErrorMessage(error, 'Failed to sign out.'))
+  }
+}
+
+/**
+ * Fetches all cases and their replies for verified doctors, urgent cases first.
+ */
+export async function getAllCasesForDoctor(): Promise<IntakeCase[]> {
+  const { data: caseData, error: casesError } = await supabase
+    .from('cases')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (casesError) {
+    throw new Error(getErrorMessage(casesError, 'Failed to load cases.'))
+  }
+
+  const rows = (caseData ?? []) as CaseRow[]
+  const replyRows = await fetchRepliesForCases(rows.map((row) => row.id))
+  const grouped = groupRepliesByCase(replyRows)
+
+  return sortCasesUrgentFirst(
+    rows.map((row) => mapCaseRow(row, grouped.get(String(row.id)) ?? []))
+  )
+}
+
+/**
+ * Inserts a doctor reply into the `replies` table.
+ */
+export async function insertDoctorReply(
+  caseId: string,
+  message: string
+): Promise<void> {
+  const trimmed = message.trim()
+  if (!trimmed) {
+    throw new Error('Please write a reply before sending.')
+  }
+
+  const { error } = await supabase.from('replies').insert({
+    case_id: caseId,
+    message: trimmed,
+  })
+
+  if (error) {
+    throw new Error(getErrorMessage(error, 'Failed to send reply.'))
+  }
+}
