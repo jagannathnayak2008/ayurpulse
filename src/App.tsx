@@ -13,6 +13,10 @@ export function App() {
   const [screen, setScreen] = useState<ScreenId>('landing')
   const [lastSavedCase, setLastSavedCase] = useState<IntakeCase | null>(null)
   const [urgentWarnings, setUrgentWarnings] = useState<WarningKey[]>([])
+  const [urgentTerms, setUrgentTerms] = useState<string[]>([])
+  const [escalationMessage, setEscalationMessage] = useState<string | null>(
+    null
+  )
   const [urgentCaseSaved, setUrgentCaseSaved] = useState(false)
 
   const handleNavigate = (nextScreen: ScreenId) => {
@@ -25,6 +29,8 @@ export function App() {
 
     if (created.isUrgent) {
       setUrgentWarnings(created.warnings)
+      setUrgentTerms([])
+      setEscalationMessage(null)
       setUrgentCaseSaved(true)
       setScreen('urgent')
     } else {
@@ -36,7 +42,18 @@ export function App() {
 
   const handleOpenUrgent = (warnings: WarningKey[], caseSaved: boolean) => {
     setUrgentWarnings(warnings)
+    setUrgentTerms([])
+    setEscalationMessage(null)
     setUrgentCaseSaved(caseSaved)
+    setScreen('urgent')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleEscalateEmergencyText = (terms: string[], message: string) => {
+    setUrgentWarnings([])
+    setUrgentTerms(terms)
+    setEscalationMessage(message)
+    setUrgentCaseSaved(false)
     setScreen('urgent')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -51,12 +68,15 @@ export function App() {
         <PatientFormScreen
           onSubmitCase={handleSubmitCase}
           onOpenUrgent={handleOpenUrgent}
+          onEscalateEmergencyText={handleEscalateEmergencyText}
         />
       )}
 
       {screen === 'urgent' && (
         <UrgentHelpScreen
           warnings={urgentWarnings}
+          emergencyTerms={urgentTerms}
+          escalationMessage={escalationMessage}
           caseSaved={urgentCaseSaved}
           onBack={() => handleNavigate('form')}
           onOpenDoctor={() => handleNavigate('doctor')}

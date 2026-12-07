@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import {
   DURATION_UNITS,
   DurationUnit,
@@ -7,10 +7,58 @@ import {
   WARNING_OPTIONS,
   WarningKey,
 } from '../../types/case'
+import {
+  OUT_OF_SCOPE_ESCALATION_MESSAGE,
+  VOICE_LANGUAGES,
+  VoiceLanguageCode,
+  detectEmergencyPhrases,
+  formatProblemWithFollowUps,
+  getFollowUpQuestions,
+} from './intakeRules'
+
+interface SpeechRecognitionAlternativeLike {
+  transcript: string
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean
+  0: SpeechRecognitionAlternativeLike
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number
+  results: ArrayLike<SpeechRecognitionResultLike>
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error: string
+}
+
+interface SpeechRecognitionInstance {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+  abort: () => void
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance
+
+declare global {
+  interface Window {
+    SpeechRecognition?: SpeechRecognitionConstructor
+    webkitSpeechRecognition?: SpeechRecognitionConstructor
+  }
+}
 
 interface PatientFormScreenProps {
   onSubmitCase: (input: NewCaseInput) => Promise<void>
   onOpenUrgent: (warnings: WarningKey[], caseSaved: boolean) => void
+  onEscalateEmergencyText: (terms: string[], message: string) => void
 }
 
 interface FormErrors {
@@ -21,9 +69,13 @@ interface FormErrors {
   durationUnit?: string
 }
 
+const VOICE_UNAVAILABLE_MESSAGE =
+  "Voice isn't available for this language in your browser. Please type."
+
 export function PatientFormScreen({
   onSubmitCase,
   onOpenUrgent,
+  onEscalateEmergencyText,
 }: PatientFormScreenProps) {
   const [warnings, setWarnings] = useState<WarningKey[]>([])
   const [patientName, setPatientName] = useState('')
@@ -31,9 +83,37 @@ export function PatientFormScreen({
   const [problem, setProblem] = useState('')
   const [durationAmount, setDurationAmount] = useState('')
   const [durationUnit, setDurationUnit] = useState<DurationUnit | ''>('')
+  const [followUpAnswers, setFollowUpAnswers] = useState<
+    Record<string, string>
+  >({})
   const [errors, setErrors] = useState<FormErrors>({})
+  const [missingInfoSummary, setMissingInfoSummary] = useState<string | null>(
+    null
+  )
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+
+  const [voiceLang, setVoiceLang] = useState<VoiceLanguageCode>('en-IN')
+  const [isListening, setIsListening] = useState(false)
+  const [voiceStatus, setVoiceStatus] = useState<string | null>(null)
+  const [unsupportedLanguages, setUnsupportedLanguages] = useState<
+    Partial<Record<VoiceLanguageCode, boolean>>
+  >({})
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null)
+
+  const speechCtor =
+    typeof window !== 'undefined'
+      ? window.SpeechRecognition ?? window.webkitSpeechRecognition
+      : undefined
+  const isBrowserVoiceSupported = Boolean(speechCtor)
+  const isCurrentLanguageUnsupported =
+    !isBrowserVoiceSupported || Boolean(unsupportedLanguages[voiceLang])
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.abort()
+    }
+  }, [])
 
   const toggleWarning = (key: WarningKey) => {
     setWarnings((prev) =>
@@ -41,8 +121,107 @@ export function PatientFormScreen({
     )
   }
 
-  const validate = (): FormErrors => {
+  const emergencyPhrasesInProblem = detectEmergencyPhrases(problem)
+  const hasEmergencyText = emergencyPhrasesInProblem.length > 0
+  const followUpQuestions = hasEmergencyText
+    ? []
+    : getFollowUpQuestions(problem)
+
+  const handleVoiceLanguageChange = (nextLang: VoiceLanguageCode) => {
+    if (isListening) {
+      recognitionRef.current?.stop()
+      setIsListening(false)
+    }
+    setVoiceLang(nextLang)
+    setVoiceStatus(null)
+  }
+
+  const handleSpeakClick = () => {
+    if (!speechCtor || isCurrentLanguageUnsupported) {
+      setVoiceStatus(VOICE_UNAVAILABLE_MESSAGE)
+      return
+    }
+
+    if (isListening) {
+      recognitionRef.current?.stop()
+      setIsListening(false)
+      return
+    }
+
+    setVoiceStatus(null)
+
+    try {
+      const recognition = new speechCtor()
+      recognition.lang = voiceLang
+      recognition.continuous = false
+      recognition.interimResults = false
+
+      recognition.onresult = (event) => {
+        const spokenParts: string[] = []
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i]
+          if (result && result.isFinal && result[0]?.transcript) {
+            spokenParts.push(result[0].transcript.trim())
+          }
+        }
+        const spokenText = spokenParts.join(' ').trim()
+        if (spokenText) {
+          setProblem((prev) => {
+            const existing = prev.trimEnd()
+            return existing ? `${existing} ${spokenText}` : spokenText
+          })
+          setErrors((prev) => ({ ...prev, problem: undefined }))
+          setMissingInfoSummary(null)
+        }
+      }
+
+      recognition.onerror = (event) => {
+        setIsListening(false)
+        if (
+          event.error === 'language-not-supported' ||
+          event.error === 'service-not-allowed'
+        ) {
+          setUnsupportedLanguages((prev) => ({ ...prev, [voiceLang]: true }))
+          setVoiceStatus(VOICE_UNAVAILABLE_MESSAGE)
+        } else if (event.error === 'not-allowed') {
+          setVoiceStatus(
+            'Microphone permission was denied. Please allow microphone access in your browser settings or type.'
+          )
+        } else if (event.error === 'audio-capture') {
+          setVoiceStatus(
+            'No microphone was found on this device. Please type your details.'
+          )
+        } else if (event.error === 'no-speech') {
+          setVoiceStatus(
+            'No speech was detected. Please try again or type your details.'
+          )
+        } else {
+          setVoiceStatus(
+            'Voice input could not complete. Please type your details.'
+          )
+        }
+      }
+
+      recognition.onend = () => {
+        setIsListening(false)
+      }
+
+      recognitionRef.current = recognition
+      recognition.start()
+      setIsListening(true)
+    } catch {
+      setIsListening(false)
+      setVoiceStatus(VOICE_UNAVAILABLE_MESSAGE)
+    }
+  }
+
+  const validate = (): {
+    nextErrors: FormErrors
+    missingSummary: string | null
+  } => {
     const nextErrors: FormErrors = {}
+    const missingGaps: string[] = []
+
     if (!patientName.trim()) {
       nextErrors.patientName = 'Please enter a made-up name.'
     }
@@ -50,6 +229,7 @@ export function PatientFormScreen({
     const trimmedAge = age.trim()
     if (!trimmedAge) {
       nextErrors.age = 'Please enter an age (whole number from 1 to 120).'
+      missingGaps.push('age')
     } else if (!/^\d+$/.test(trimmedAge)) {
       nextErrors.age =
         'Age must be a whole number from 1 to 120 (no decimals or letters).'
@@ -63,14 +243,26 @@ export function PatientFormScreen({
       }
     }
 
-    if (!problem.trim()) {
-      nextErrors.problem = 'Please describe the problem.'
+    const trimmedProblem = problem.trim()
+    if (!trimmedProblem) {
+      nextErrors.problem =
+        'Please add a little more detail so the doctor can help you (describe the problem in at least 15 characters).'
+      missingGaps.push('problem description')
+    } else if (trimmedProblem.length < 15) {
+      nextErrors.problem =
+        'Please add a little more detail so the doctor can help you (at least 15 characters).'
+      missingGaps.push('more detail in problem (at least 15 characters)')
     }
 
     const trimmedDurationAmount = durationAmount.trim()
+    let durationMissing = false
     if (!trimmedDurationAmount) {
       nextErrors.durationAmount = 'Please enter a duration number.'
-    } else if (!/^\d+$/.test(trimmedDurationAmount) || Number(trimmedDurationAmount) < 1) {
+      durationMissing = true
+    } else if (
+      !/^\d+$/.test(trimmedDurationAmount) ||
+      Number(trimmedDurationAmount) < 1
+    ) {
       nextErrors.durationAmount =
         'Please enter a whole duration number of 1 or more.'
     }
@@ -78,27 +270,53 @@ export function PatientFormScreen({
     if (!durationUnit) {
       nextErrors.durationUnit =
         'Please select a unit (hours, days, weeks, or months).'
+      durationMissing = true
     }
 
-    return nextErrors
+    if (durationMissing) {
+      missingGaps.push('duration')
+    }
+
+    const missingSummary =
+      missingGaps.length > 0
+        ? `Please add a little more detail so the doctor can help you. Missing: ${missingGaps.join(', ')}.`
+        : null
+
+    return { nextErrors, missingSummary }
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setSubmitError(null)
-    const validationErrors = validate()
-    setErrors(validationErrors)
 
-    if (Object.keys(validationErrors).length > 0 || !durationUnit) {
+    if (hasEmergencyText) {
+      onEscalateEmergencyText(
+        emergencyPhrasesInProblem,
+        OUT_OF_SCOPE_ESCALATION_MESSAGE
+      )
       return
     }
+
+    const { nextErrors, missingSummary } = validate()
+    setErrors(nextErrors)
+    setMissingInfoSummary(missingSummary)
+
+    if (Object.keys(nextErrors).length > 0 || !durationUnit) {
+      return
+    }
+
+    const combinedProblem = formatProblemWithFollowUps(
+      problem,
+      followUpQuestions,
+      followUpAnswers
+    )
 
     setIsSubmitting(true)
     try {
       await onSubmitCase({
         patientName,
         age: Number(age.trim()),
-        problem,
+        problem: combinedProblem,
         durationValue: Number(durationAmount.trim()),
         durationUnit,
         warnings,
@@ -224,6 +442,7 @@ export function PatientFormScreen({
               disabled={isSubmitting}
               onChange={(e) => {
                 setAge(e.target.value)
+                setMissingInfoSummary(null)
                 if (errors.age) {
                   setErrors((prev) => ({ ...prev, age: undefined }))
                 }
@@ -243,9 +462,56 @@ export function PatientFormScreen({
         </div>
 
         <div className="field-group">
-          <label htmlFor="patient-problem" className="field-label">
-            Problem
-          </label>
+          <div className="problem-header">
+            <label htmlFor="patient-problem" className="field-label">
+              Problem
+            </label>
+
+            <div className="voice-controls">
+              <label htmlFor="voice-language" className="field-hint">
+                Voice language
+              </label>
+              <select
+                id="voice-language"
+                className="select-input voice-select"
+                value={voiceLang}
+                disabled={isSubmitting}
+                onChange={(e) =>
+                  handleVoiceLanguageChange(e.target.value as VoiceLanguageCode)
+                }
+              >
+                {VOICE_LANGUAGES.map((lang) => (
+                  <option key={lang.code} value={lang.code}>
+                    {lang.label}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={isSubmitting || isCurrentLanguageUnsupported}
+                onClick={handleSpeakClick}
+              >
+                {isListening ? 'Stop' : 'Speak'}
+              </button>
+            </div>
+          </div>
+
+          {(isCurrentLanguageUnsupported || voiceStatus) && (
+            <span className="field-error" role="status">
+              {isCurrentLanguageUnsupported
+                ? VOICE_UNAVAILABLE_MESSAGE
+                : voiceStatus}
+            </span>
+          )}
+
+          {isListening && (
+            <span className="field-hint" role="status">
+              Listening ({voiceLang})... speak now, then review the text below.
+            </span>
+          )}
+
           <textarea
             id="patient-problem"
             rows={4}
@@ -255,18 +521,81 @@ export function PatientFormScreen({
             disabled={isSubmitting}
             onChange={(e) => {
               setProblem(e.target.value)
+              setMissingInfoSummary(null)
               if (errors.problem) {
                 setErrors((prev) => ({ ...prev, problem: undefined }))
               }
             }}
             aria-invalid={Boolean(errors.problem)}
           />
+          <span className="field-hint">
+            Include at least 15 characters so the doctor has enough detail.
+          </span>
           {errors.problem && (
             <span className="field-error" role="status">
               {errors.problem}
             </span>
           )}
         </div>
+
+        {hasEmergencyText && (
+          <div className="emergency-box stack-sm" role="alert">
+            <strong>{OUT_OF_SCOPE_ESCALATION_MESSAGE}</strong>
+            <div className="btn-row">
+              <button
+                type="button"
+                className="btn btn-emergency"
+                onClick={() =>
+                  onEscalateEmergencyText(
+                    emergencyPhrasesInProblem,
+                    OUT_OF_SCOPE_ESCALATION_MESSAGE
+                  )
+                }
+              >
+                Open Urgent Help (Call 112)
+              </button>
+            </div>
+          </div>
+        )}
+
+        {followUpQuestions.length > 0 && (
+          <div className="followup-box stack-md">
+            <div className="stack-sm">
+              <span className="field-label">
+                Optional follow-up questions (facts only)
+              </span>
+              <span className="field-hint">
+                Your answers are added to the Problem note so the doctor can see
+                them.
+              </span>
+            </div>
+
+            {followUpQuestions.map((question) => (
+              <div key={question.id} className="field-group">
+                <label
+                  htmlFor={`followup-${question.id}`}
+                  className="field-label"
+                >
+                  {question.prompt}
+                </label>
+                <input
+                  id={`followup-${question.id}`}
+                  type="text"
+                  className="text-input"
+                  placeholder={question.placeholder}
+                  value={followUpAnswers[question.id] ?? ''}
+                  disabled={isSubmitting}
+                  onChange={(e) =>
+                    setFollowUpAnswers((prev) => ({
+                      ...prev,
+                      [question.id]: e.target.value,
+                    }))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="field-group">
           <span className="field-label">Duration</span>
@@ -289,6 +618,7 @@ export function PatientFormScreen({
                 disabled={isSubmitting}
                 onChange={(e) => {
                   setDurationAmount(e.target.value)
+                  setMissingInfoSummary(null)
                   if (errors.durationAmount) {
                     setErrors((prev) => ({
                       ...prev,
@@ -318,6 +648,7 @@ export function PatientFormScreen({
                 disabled={isSubmitting}
                 onChange={(e) => {
                   setDurationUnit(e.target.value as DurationUnit | '')
+                  setMissingInfoSummary(null)
                   if (errors.durationUnit) {
                     setErrors((prev) => ({ ...prev, durationUnit: undefined }))
                   }
@@ -340,6 +671,12 @@ export function PatientFormScreen({
           </div>
         </div>
 
+        {missingInfoSummary && (
+          <div className="notice-box" role="alert">
+            {missingInfoSummary}
+          </div>
+        )}
+
         {isSubmitting && (
           <div className="notice-box" role="status">
             Saving your case securely...
@@ -357,14 +694,18 @@ export function PatientFormScreen({
             type="submit"
             disabled={isSubmitting}
             className={`btn ${
-              hasUrgentWarning ? 'btn-emergency' : 'btn-primary'
+              hasUrgentWarning || hasEmergencyText
+                ? 'btn-emergency'
+                : 'btn-primary'
             }`}
           >
             {isSubmitting
               ? 'Saving...'
-              : hasUrgentWarning
-                ? 'Save Urgent Case & Open 112 Alert'
-                : 'Save Case'}
+              : hasEmergencyText
+                ? 'Open Urgent Help (112)'
+                : hasUrgentWarning
+                  ? 'Save Urgent Case & Open 112 Alert'
+                  : 'Save Case'}
           </button>
         </div>
       </form>

@@ -2,6 +2,8 @@ import { WARNING_OPTIONS, WarningKey } from '../../types/case'
 
 interface UrgentHelpScreenProps {
   warnings: WarningKey[]
+  emergencyTerms?: string[]
+  escalationMessage?: string | null
   caseSaved: boolean
   onBack: () => void
   onOpenDoctor: () => void
@@ -13,6 +15,8 @@ const WARNING_LABEL_MAP = Object.fromEntries(
 
 export function UrgentHelpScreen({
   warnings,
+  emergencyTerms = [],
+  escalationMessage = null,
   caseSaved,
   onBack,
   onOpenDoctor,
@@ -25,13 +29,12 @@ export function UrgentHelpScreen({
         </span>
         <h1 className="page-title">Seek Urgent Medical Help Now</h1>
         <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600 }}>
-          One or more emergency warning signs were selected. Do not wait for an
-          online reply—call emergency services or go to the nearest emergency
-          hospital immediately.
+          {escalationMessage ||
+            'One or more emergency warning signs were selected. Do not wait for an online reply—call emergency services or go to the nearest emergency hospital immediately.'}
         </p>
       </div>
 
-      {warnings.length > 0 && (
+      {(warnings.length > 0 || emergencyTerms.length > 0) && (
         <div
           style={{
             backgroundColor: '#ffffff',
@@ -40,10 +43,13 @@ export function UrgentHelpScreen({
             padding: '0.9rem 1rem',
           }}
         >
-          <strong>Selected warning signs:</strong>
+          <strong>Emergency indicators detected:</strong>
           <ul style={{ margin: '0.45rem 0 0', paddingLeft: '1.25rem' }}>
             {warnings.map((key) => (
               <li key={key}>{WARNING_LABEL_MAP[key] ?? key}</li>
+            ))}
+            {emergencyTerms.map((term) => (
+              <li key={term}>{term}</li>
             ))}
           </ul>
         </div>
