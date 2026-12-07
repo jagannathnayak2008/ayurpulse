@@ -24,7 +24,7 @@ interface FollowUpRule {
 
 const FOLLOW_UP_RULES: readonly FollowUpRule[] = [
   {
-    keywords: ['pain', 'ache', 'sore'],
+    keywords: ['pain', 'ache', 'sore', 'दर्द', 'ଯନ୍ତ୍ରଣା', 'କଷ୍ଟ'],
     questions: [
       {
         id: 'pain-location',
@@ -39,7 +39,7 @@ const FOLLOW_UP_RULES: readonly FollowUpRule[] = [
     ],
   },
   {
-    keywords: ['fever', 'temperature', 'chills'],
+    keywords: ['fever', 'temperature', 'chills', 'बुखार', 'ज्वर', 'ଜ୍ୱର'],
     questions: [
       {
         id: 'fever-reading',
@@ -54,7 +54,7 @@ const FOLLOW_UP_RULES: readonly FollowUpRule[] = [
     ],
   },
   {
-    keywords: ['cough', 'phlegm', 'sputum', 'throat'],
+    keywords: ['cough', 'phlegm', 'sputum', 'throat', 'खांसी', 'खाँसी', 'କାଶ'],
     questions: [
       {
         id: 'cough-type',
@@ -78,6 +78,11 @@ const FOLLOW_UP_RULES: readonly FollowUpRule[] = [
       'nausea',
       'loose motion',
       'diarrhea',
+      'पेट',
+      'उल्टी',
+      'दस्त',
+      'ପେଟ',
+      'ବାନ୍ତି',
     ],
     questions: [
       {
@@ -93,7 +98,7 @@ const FOLLOW_UP_RULES: readonly FollowUpRule[] = [
     ],
   },
   {
-    keywords: ['headache', 'head ache', 'migraine'],
+    keywords: ['headache', 'head ache', 'migraine', 'सिरदर्द', 'सिर दर्द', 'ମୁଣ୍ଡବିନ୍ଧା'],
     questions: [
       {
         id: 'headache-vision',
@@ -108,7 +113,7 @@ const FOLLOW_UP_RULES: readonly FollowUpRule[] = [
     ],
   },
   {
-    keywords: ['rash', 'skin', 'itch', 'itching'],
+    keywords: ['rash', 'skin', 'itch', 'itching', 'खुजली', 'दाने', 'କୁଣ୍ଡିଆ'],
     questions: [
       {
         id: 'skin-location',
@@ -124,8 +129,22 @@ const FOLLOW_UP_RULES: readonly FollowUpRule[] = [
   },
 ]
 
+const STANDARD_GENERAL_QUESTIONS: readonly FollowUpQuestion[] = [
+  {
+    id: 'general-severity',
+    prompt: 'How severe is it (mild, moderate, or strong)?',
+    placeholder: 'e.g., Mild to moderate (optional)',
+  },
+  {
+    id: 'general-triggers',
+    prompt: 'What makes it better or worse, or are there other symptoms?',
+    placeholder: 'e.g., Worse when walking, no fever (optional)',
+  },
+]
+
 /**
- * Returns 2-3 fixed, fact-gathering follow-up questions based on keywords in the text.
+ * Returns 2-3 fixed, fact-gathering follow-up questions based on keywords in the text,
+ * falling back to standard general fact questions if no specific keyword matches.
  */
 export function getFollowUpQuestions(problemText: string): FollowUpQuestion[] {
   const normalized = problemText.toLowerCase()
@@ -149,10 +168,15 @@ export function getFollowUpQuestions(problemText: string): FollowUpQuestion[] {
     }
   }
 
+  if (selected.length === 0) {
+    return [...STANDARD_GENERAL_QUESTIONS]
+  }
+
   return selected
 }
 
 const EMERGENCY_PHRASES: readonly string[] = [
+  // English
   'chest pain',
   "can't breathe",
   'cant breathe',
@@ -169,13 +193,79 @@ const EMERGENCY_PHRASES: readonly string[] = [
   'snake bite',
   'snakebite',
   'poison',
+  // Hindi (Devanagari & common Romanized)
+  'सीने में दर्द',
+  'छाती में दर्द',
+  'सांस नहीं आ रही',
+  'साँस नहीं आ रही',
+  'सांस लेने में तकलीफ',
+  'साँस लेने में तकलीफ',
+  'सांस लेने में कठिनाई',
+  'दम घुट',
+  'तेज खून',
+  'ज्यादा खून',
+  'भारी रक्तस्राव',
+  'बहुत खून बह',
+  'बेहोश',
+  'बेहोशी',
+  'दौरा',
+  'मिर्गी',
+  'झटके',
+  'लकवा',
+  'स्ट्रोक',
+  'आत्महत्या',
+  'खुद को नुकसान',
+  'सांप काटा',
+  'सांप ने काटा',
+  'साँप काटा',
+  'साँप ने काटा',
+  'जहर',
+  'ज़हर',
+  'seene mein dard',
+  'chhati mein dard',
+  'saans nahi',
+  'saans lene mein',
+  'behosh',
+  'aatmahatya',
+  'saamp kata',
+  'zahar',
+  'zeher',
+  // Odia (Odia script & common Romanized)
+  'ଛାତିରେ ଯନ୍ତ୍ରଣା',
+  'ଛାତି ଯନ୍ତ୍ରଣା',
+  'ଛାତିରେ କଷ୍ଟ',
+  'ନିଶ୍ୱାସ ନେଇପାରୁନାହିଁ',
+  'ନିଶ୍ୱାସ ନେବାରେ କଷ୍ଟ',
+  'ଶ୍ୱାସକଷ୍ଟ',
+  'ଅତ୍ୟଧିକ ରକ୍ତସ୍ରାବ',
+  'ପ୍ରବଳ ରକ୍ତସ୍ରାବ',
+  'ରକ୍ତ ବହୁଛି',
+  'ଅଚେତ',
+  'ବେହୋସ',
+  'ଚେତାଶୂନ୍ୟ',
+  'ମୂର୍ଚ୍ଛା',
+  'ବାତ',
+  'ପକ୍ଷାଘାତ',
+  'ଷ୍ଟ୍ରୋକ୍',
+  'ଆତ୍ମହତ୍ୟା',
+  'ନିଜକୁ କ୍ଷତି',
+  'ସାପ କାମୁଡ଼ା',
+  'ସାପ କାମୁଡ଼ିଛି',
+  'ସାପ କାମୁଡିଛି',
+  'ବିଷ',
+  'chhatire jantrana',
+  'swasakasta',
+  'acheta',
+  'atmahatya',
+  'sapa kamuda',
+  'bisha',
 ]
 
 export const OUT_OF_SCOPE_ESCALATION_MESSAGE =
   'This may be urgent. Please call 112 or go to the nearest hospital now. This app cannot handle emergencies.'
 
 /**
- * Detects emergency out-of-scope phrases in free-text problem descriptions.
+ * Detects emergency out-of-scope phrases (English, Hindi, Odia) in problem text.
  */
 export function detectEmergencyPhrases(problemText: string): string[] {
   const normalized = problemText.toLowerCase().replace(/\s+/g, ' ').trim()

@@ -76,6 +76,7 @@ interface FormErrors {
 
 const VOICE_UNAVAILABLE_MESSAGE =
   "Voice isn't available for this language in your browser. Please type."
+const MAX_DONE_PRESSES = 3
 
 function toFollowUpLanguage(code: VoiceLanguageCode): FollowUpLanguage {
   if (code === 'hi-IN') return 'hi'
@@ -92,6 +93,7 @@ export function PatientFormScreen({
   const [patientName, setPatientName] = useState('')
   const [age, setAge] = useState('')
   const [problem, setProblem] = useState('')
+  const problemRef = useRef('')
   const [durationAmount, setDurationAmount] = useState('')
   const [durationUnit, setDurationUnit] = useState<DurationUnit | ''>('')
   const [followUpAnswers, setFollowUpAnswers] = useState<
@@ -106,15 +108,21 @@ export function PatientFormScreen({
 
   const [voiceLang, setVoiceLang] = useState<VoiceLanguageCode>('en-IN')
   const [isListening, setIsListening] = useState(false)
+  const isListeningRef = useRef(false)
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null)
   const [unsupportedLanguages, setUnsupportedLanguages] = useState<
     Partial<Record<VoiceLanguageCode, boolean>>
   >({})
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null)
+  const stopWaitersRef = useRef<Array<() => void>>([])
 
-  const [aiQuestions, setAiQuestions] = useState<FollowUpQuestion[]>([])
-  const [isLoadingFollowUps, setIsLoadingFollowUps] = useState(false)
-  const [hasSettledFollowUps, setHasSettledFollowUps] = useState(false)
+  const [donePressCount, setDonePressCount] = useState(0)
+  const [showFollowUpSection, setShowFollowUpSection] = useState(false)
+  const [isPreparingQuestions, setIsPreparingQuestions] = useState(false)
+  const [activeFollowUpQuestions, setActiveFollowUpQuestions] = useState<
+    FollowUpQuestion[]
+  >([])
+  const [usingStandardFallback, setUsingStandardFallback] = useState(false)
   const followUpRequestSeq = useRef(0)
 
   const speechCtor =
@@ -131,6 +139,58 @@ export function PatientFormScreen({
     }
   }, [])
 
+  const resolveStopWaiters = () => {
+    const waiters = stopWaitersRef.current.splice(0)
+    waiters.forEach((resolve) => resolve())
+  }
+
+  const updateProblemText = (nextText: string) => {
+    problemRef.current = nextText
+    setProblem(nextText)
+    setMissingInfoSummary(null)
+    if (errors.problem) {
+      setErrors((prev) => ({ ...prev, problem: undefined }))
+    }
+    if (showFollowUpSection || isPreparingQuestions) {
+      followUpRequestSeq.current += 1
+      setShowFollowUpSection(false)
+      setIsPreparingQuestions(false)
+      setActiveFollowUpQuestions([])
+      setUsingStandardFallback(false)
+    }
+  }
+
+  const stopVoiceAndAwaitFinalText = (): Promise<string> => {
+    if (!isListeningRef.current || !recognitionRef.current) {
+      return Promise.resolve(problemRef.current)
+    }
+
+    return new Promise<string>((resolve) => {
+      let settled = false
+      const finish = () => {
+        if (settled) return
+        settled = true
+        clearTimeout(fallbackTimer)
+        resolve(problemRef.current)
+      }
+
+      const fallbackTimer = setTimeout(() => {
+        isListeningRef.current = false
+        setIsListening(false)
+        finish()
+      }, 1500)
+
+      stopWaitersRef.current.push(finish)
+      try {
+        recognitionRef.current?.stop()
+      } catch {
+        isListeningRef.current = false
+        setIsListening(false)
+        finish()
+      }
+    })
+  }
+
   const toggleWarning = (key: WarningKey) => {
     setWarnings((prev) =>
       prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
@@ -139,64 +199,11 @@ export function PatientFormScreen({
 
   const emergencyPhrasesInProblem = detectEmergencyPhrases(problem)
   const hasEmergencyText = emergencyPhrasesInProblem.length > 0
-  const ruleBasedQuestions = hasEmergencyText
-    ? []
-    : getFollowUpQuestions(problem)
-
-  useEffect(() => {
-    const trimmed = problem.trim()
-    if (hasEmergencyText || trimmed.length < 15 || trimmed.length > 500) {
-      followUpRequestSeq.current += 1
-      setAiQuestions([])
-      setIsLoadingFollowUps(false)
-      setHasSettledFollowUps(trimmed.length > 500 && !hasEmergencyText)
-      return
-    }
-
-    setHasSettledFollowUps(false)
-    const requestId = ++followUpRequestSeq.current
-    const language = toFollowUpLanguage(voiceLang)
-
-    const debounceId = setTimeout(() => {
-      setIsLoadingFollowUps(true)
-      void generateFollowUpQuestions(trimmed, language)
-        .then((questions) => {
-          if (followUpRequestSeq.current !== requestId) return
-          setAiQuestions(
-            questions.map((prompt) => ({
-              id: prompt,
-              prompt,
-              placeholder: 'Your answer (optional)',
-            }))
-          )
-        })
-        .catch(() => {
-          if (followUpRequestSeq.current !== requestId) return
-          setAiQuestions([])
-        })
-        .finally(() => {
-          if (followUpRequestSeq.current !== requestId) return
-          setIsLoadingFollowUps(false)
-          setHasSettledFollowUps(true)
-        })
-    }, 1500)
-
-    return () => {
-      clearTimeout(debounceId)
-    }
-  }, [problem, voiceLang, hasEmergencyText])
-
-  const followUpQuestions = hasEmergencyText
-    ? []
-    : aiQuestions.length > 0
-      ? aiQuestions
-      : hasSettledFollowUps
-        ? ruleBasedQuestions
-        : []
 
   const handleVoiceLanguageChange = (nextLang: VoiceLanguageCode) => {
-    if (isListening) {
+    if (isListeningRef.current) {
       recognitionRef.current?.stop()
+      isListeningRef.current = false
       setIsListening(false)
     }
     setVoiceLang(nextLang)
@@ -209,8 +216,9 @@ export function PatientFormScreen({
       return
     }
 
-    if (isListening) {
+    if (isListeningRef.current) {
       recognitionRef.current?.stop()
+      isListeningRef.current = false
       setIsListening(false)
       return
     }
@@ -233,16 +241,14 @@ export function PatientFormScreen({
         }
         const spokenText = spokenParts.join(' ').trim()
         if (spokenText) {
-          setProblem((prev) => {
-            const existing = prev.trimEnd()
-            return existing ? `${existing} ${spokenText}` : spokenText
-          })
-          setErrors((prev) => ({ ...prev, problem: undefined }))
-          setMissingInfoSummary(null)
+          const existing = problemRef.current.trimEnd()
+          const combined = existing ? `${existing} ${spokenText}` : spokenText
+          updateProblemText(combined)
         }
       }
 
       recognition.onerror = (event) => {
+        isListeningRef.current = false
         setIsListening(false)
         if (
           event.error === 'language-not-supported' ||
@@ -267,22 +273,81 @@ export function PatientFormScreen({
             'Voice input could not complete. Please type your details.'
           )
         }
+        resolveStopWaiters()
       }
 
       recognition.onend = () => {
+        isListeningRef.current = false
         setIsListening(false)
+        resolveStopWaiters()
       }
 
       recognitionRef.current = recognition
       recognition.start()
+      isListeningRef.current = true
       setIsListening(true)
     } catch {
+      isListeningRef.current = false
       setIsListening(false)
       setVoiceStatus(VOICE_UNAVAILABLE_MESSAGE)
     }
   }
 
-  const validate = (): {
+  const handleDoneClick = async () => {
+    if (donePressCount >= MAX_DONE_PRESSES || isPreparingQuestions) {
+      return
+    }
+
+    const finalProblem = await stopVoiceAndAwaitFinalText()
+    const trimmed = finalProblem.trim()
+    if (trimmed.length < 15) {
+      return
+    }
+
+    const emergencyTerms = detectEmergencyPhrases(trimmed)
+    if (emergencyTerms.length > 0) {
+      onEscalateEmergencyText(emergencyTerms, OUT_OF_SCOPE_ESCALATION_MESSAGE)
+      return
+    }
+
+    setDonePressCount((prev) => prev + 1)
+    setShowFollowUpSection(true)
+    setIsPreparingQuestions(true)
+    setUsingStandardFallback(false)
+    setActiveFollowUpQuestions([])
+
+    const requestId = ++followUpRequestSeq.current
+    const language = toFollowUpLanguage(voiceLang)
+
+    try {
+      const aiQuestions = await generateFollowUpQuestions(trimmed, language)
+      if (followUpRequestSeq.current !== requestId) return
+
+      if (aiQuestions.length > 0) {
+        setActiveFollowUpQuestions(
+          aiQuestions.map((prompt) => ({
+            id: prompt,
+            prompt,
+            placeholder: 'Your answer (optional)',
+          }))
+        )
+        setUsingStandardFallback(false)
+      } else {
+        setActiveFollowUpQuestions(getFollowUpQuestions(trimmed))
+        setUsingStandardFallback(true)
+      }
+    } catch {
+      if (followUpRequestSeq.current !== requestId) return
+      setActiveFollowUpQuestions(getFollowUpQuestions(trimmed))
+      setUsingStandardFallback(true)
+    } finally {
+      if (followUpRequestSeq.current === requestId) {
+        setIsPreparingQuestions(false)
+      }
+    }
+  }
+
+  const validate = (currentProblem: string): {
     nextErrors: FormErrors
     missingSummary: string | null
   } => {
@@ -310,7 +375,7 @@ export function PatientFormScreen({
       }
     }
 
-    const trimmedProblem = problem.trim()
+    const trimmedProblem = currentProblem.trim()
     if (!trimmedProblem) {
       nextErrors.problem =
         'Please add a little more detail so the doctor can help you (describe the problem in at least 15 characters).'
@@ -356,15 +421,14 @@ export function PatientFormScreen({
     event.preventDefault()
     setSubmitError(null)
 
-    if (hasEmergencyText) {
-      onEscalateEmergencyText(
-        emergencyPhrasesInProblem,
-        OUT_OF_SCOPE_ESCALATION_MESSAGE
-      )
+    const finalProblem = await stopVoiceAndAwaitFinalText()
+    const emergencyTerms = detectEmergencyPhrases(finalProblem)
+    if (emergencyTerms.length > 0) {
+      onEscalateEmergencyText(emergencyTerms, OUT_OF_SCOPE_ESCALATION_MESSAGE)
       return
     }
 
-    const { nextErrors, missingSummary } = validate()
+    const { nextErrors, missingSummary } = validate(finalProblem)
     setErrors(nextErrors)
     setMissingInfoSummary(missingSummary)
 
@@ -373,8 +437,8 @@ export function PatientFormScreen({
     }
 
     const combinedProblem = formatProblemWithFollowUps(
-      problem,
-      followUpQuestions,
+      finalProblem,
+      showFollowUpSection ? activeFollowUpQuestions : [],
       followUpAnswers
     )
 
@@ -400,6 +464,7 @@ export function PatientFormScreen({
   }
 
   const hasUrgentWarning = warnings.length > 0
+  const isProblemReadyForDone = problem.trim().length >= 15
 
   return (
     <div className="stack-lg">
@@ -575,7 +640,7 @@ export function PatientFormScreen({
 
           {isListening && (
             <span className="field-hint" role="status">
-              Listening ({voiceLang})... speak now, then review the text below.
+              Listening...
             </span>
           )}
 
@@ -586,21 +651,40 @@ export function PatientFormScreen({
             placeholder="Describe the main issue in plain words (made-up demo details)"
             value={problem}
             disabled={isSubmitting}
-            onChange={(e) => {
-              setProblem(e.target.value)
-              setMissingInfoSummary(null)
-              if (errors.problem) {
-                setErrors((prev) => ({ ...prev, problem: undefined }))
-              }
-            }}
+            onChange={(e) => updateProblemText(e.target.value)}
             aria-invalid={Boolean(errors.problem)}
           />
           <span className="field-hint">
-            Include at least 15 characters so the doctor has enough detail.
+            Include at least 15 characters, then press Done to answer optional
+            follow-up questions.
           </span>
           {errors.problem && (
             <span className="field-error" role="status">
               {errors.problem}
+            </span>
+          )}
+
+          {!showFollowUpSection && donePressCount < MAX_DONE_PRESSES && (
+            <div className="btn-row" style={{ marginTop: '0.25rem' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={
+                  isSubmitting ||
+                  isPreparingQuestions ||
+                  !isProblemReadyForDone
+                }
+                onClick={() => void handleDoneClick()}
+              >
+                Done
+              </button>
+            </div>
+          )}
+
+          {!showFollowUpSection && donePressCount >= MAX_DONE_PRESSES && (
+            <span className="field-hint">
+              Limit of {MAX_DONE_PRESSES} Done checks reached for this form. You
+              can still edit your problem and save.
             </span>
           )}
         </div>
@@ -625,51 +709,55 @@ export function PatientFormScreen({
           </div>
         )}
 
-        {!hasEmergencyText &&
-          (isLoadingFollowUps || followUpQuestions.length > 0) && (
-            <div className="followup-box stack-md">
-              <div className="stack-sm">
-                <span className="field-label">
-                  Optional follow-up questions (facts only)
+        {!hasEmergencyText && showFollowUpSection && (
+          <div className="followup-box stack-md">
+            <div className="stack-sm">
+              <span className="field-label">
+                Optional follow-up questions (facts only)
+              </span>
+              <span className="field-hint">
+                Questions are generated automatically to collect facts. They are
+                not medical advice.
+              </span>
+              {usingStandardFallback && (
+                <span className="badge badge-green" style={{ alignSelf: 'flex-start' }}>
+                  Showing standard questions
                 </span>
-                <span className="field-hint">
-                  Questions are generated automatically to collect facts. They
-                  are not medical advice.
-                </span>
-              </div>
-
-              {isLoadingFollowUps && followUpQuestions.length === 0 ? (
-                <span className="field-hint" role="status">
-                  Preparing follow-up questions...
-                </span>
-              ) : (
-                followUpQuestions.map((question, index) => (
-                  <div key={question.id} className="field-group">
-                    <label
-                      htmlFor={`followup-${index}`}
-                      className="field-label"
-                    >
-                      {question.prompt}
-                    </label>
-                    <input
-                      id={`followup-${index}`}
-                      type="text"
-                      className="text-input"
-                      placeholder={question.placeholder}
-                      value={followUpAnswers[question.id] ?? ''}
-                      disabled={isSubmitting}
-                      onChange={(e) =>
-                        setFollowUpAnswers((prev) => ({
-                          ...prev,
-                          [question.id]: e.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                ))
               )}
             </div>
-          )}
+
+            {isPreparingQuestions ? (
+              <span className="field-hint" role="status">
+                Preparing a few questions...
+              </span>
+            ) : (
+              activeFollowUpQuestions.map((question, index) => (
+                <div key={question.id} className="field-group">
+                  <label
+                    htmlFor={`followup-${index}`}
+                    className="field-label"
+                  >
+                    {question.prompt}
+                  </label>
+                  <input
+                    id={`followup-${index}`}
+                    type="text"
+                    className="text-input"
+                    placeholder={question.placeholder}
+                    value={followUpAnswers[question.id] ?? ''}
+                    disabled={isSubmitting}
+                    onChange={(e) =>
+                      setFollowUpAnswers((prev) => ({
+                        ...prev,
+                        [question.id]: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+              ))
+            )}
+          </div>
+        )}
 
         <div className="field-group">
           <span className="field-label">Duration</span>
