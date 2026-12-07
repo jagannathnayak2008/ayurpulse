@@ -379,3 +379,81 @@ export async function summarizeCaseWithAI(caseId: string): Promise<string> {
 
   return data.summary.trim()
 }
+
+export type FollowUpLanguage = 'en' | 'hi' | 'or'
+
+/**
+ * Calls the `followups` Edge Function with only `problem` and `language`,
+ * signing in anonymously first if needed, with a 6-second timeout fallback.
+ */
+export async function generateFollowUpQuestions(
+  problem: string,
+  language: FollowUpLanguage
+): Promise<string[]> {
+  const trimmed = problem.trim()
+  if (trimmed.length < 15 || trimmed.length > 500) {
+    return []
+  }
+
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession()
+  if (sessionError) {
+    return []
+  }
+
+  if (!sessionData.session) {
+    const { data: anonData, error: anonError } =
+      await supabase.auth.signInAnonymously()
+    if (anonError || !anonData.session) {
+      return []
+    }
+  }
+
+  let timeoutId: ReturnType<typeof setTimeout> | undefined
+  try {
+    const timeoutPromise = new Promise<{ data: null; error: Error }>(
+      (resolve) => {
+        timeoutId = setTimeout(() => {
+          resolve({
+            data: null,
+            error: new Error('Follow-up request timed out.'),
+          })
+        }, 6000)
+      }
+    )
+
+    const invokePromise = supabase.functions.invoke<{
+      questions?: unknown
+    }>('followups', {
+      body: {
+        problem: trimmed,
+        language,
+      },
+    })
+
+    const result = await Promise.race([invokePromise, timeoutPromise])
+    if (result.error || !result.data) {
+      return []
+    }
+
+    const rawList = Array.isArray(result.data)
+      ? result.data
+      : (result.data as { questions?: unknown }).questions
+
+    if (!Array.isArray(rawList)) {
+      return []
+    }
+
+    return rawList
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0 && item.length < 120)
+      .slice(0, 3)
+  } catch {
+    return []
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId)
+    }
+  }
+}

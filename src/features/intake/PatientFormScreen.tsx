@@ -1,5 +1,9 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import {
+  FollowUpLanguage,
+  generateFollowUpQuestions,
+} from '../../services/caseService'
+import {
   DURATION_UNITS,
   DurationUnit,
   NewCaseInput,
@@ -8,6 +12,7 @@ import {
   WarningKey,
 } from '../../types/case'
 import {
+  FollowUpQuestion,
   OUT_OF_SCOPE_ESCALATION_MESSAGE,
   VOICE_LANGUAGES,
   VoiceLanguageCode,
@@ -72,6 +77,12 @@ interface FormErrors {
 const VOICE_UNAVAILABLE_MESSAGE =
   "Voice isn't available for this language in your browser. Please type."
 
+function toFollowUpLanguage(code: VoiceLanguageCode): FollowUpLanguage {
+  if (code === 'hi-IN') return 'hi'
+  if (code === 'or-IN') return 'or'
+  return 'en'
+}
+
 export function PatientFormScreen({
   onSubmitCase,
   onOpenUrgent,
@@ -101,6 +112,11 @@ export function PatientFormScreen({
   >({})
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null)
 
+  const [aiQuestions, setAiQuestions] = useState<FollowUpQuestion[]>([])
+  const [isLoadingFollowUps, setIsLoadingFollowUps] = useState(false)
+  const [hasSettledFollowUps, setHasSettledFollowUps] = useState(false)
+  const followUpRequestSeq = useRef(0)
+
   const speechCtor =
     typeof window !== 'undefined'
       ? window.SpeechRecognition ?? window.webkitSpeechRecognition
@@ -123,9 +139,60 @@ export function PatientFormScreen({
 
   const emergencyPhrasesInProblem = detectEmergencyPhrases(problem)
   const hasEmergencyText = emergencyPhrasesInProblem.length > 0
-  const followUpQuestions = hasEmergencyText
+  const ruleBasedQuestions = hasEmergencyText
     ? []
     : getFollowUpQuestions(problem)
+
+  useEffect(() => {
+    const trimmed = problem.trim()
+    if (hasEmergencyText || trimmed.length < 15 || trimmed.length > 500) {
+      followUpRequestSeq.current += 1
+      setAiQuestions([])
+      setIsLoadingFollowUps(false)
+      setHasSettledFollowUps(trimmed.length > 500 && !hasEmergencyText)
+      return
+    }
+
+    setHasSettledFollowUps(false)
+    const requestId = ++followUpRequestSeq.current
+    const language = toFollowUpLanguage(voiceLang)
+
+    const debounceId = setTimeout(() => {
+      setIsLoadingFollowUps(true)
+      void generateFollowUpQuestions(trimmed, language)
+        .then((questions) => {
+          if (followUpRequestSeq.current !== requestId) return
+          setAiQuestions(
+            questions.map((prompt) => ({
+              id: prompt,
+              prompt,
+              placeholder: 'Your answer (optional)',
+            }))
+          )
+        })
+        .catch(() => {
+          if (followUpRequestSeq.current !== requestId) return
+          setAiQuestions([])
+        })
+        .finally(() => {
+          if (followUpRequestSeq.current !== requestId) return
+          setIsLoadingFollowUps(false)
+          setHasSettledFollowUps(true)
+        })
+    }, 1500)
+
+    return () => {
+      clearTimeout(debounceId)
+    }
+  }, [problem, voiceLang, hasEmergencyText])
+
+  const followUpQuestions = hasEmergencyText
+    ? []
+    : aiQuestions.length > 0
+      ? aiQuestions
+      : hasSettledFollowUps
+        ? ruleBasedQuestions
+        : []
 
   const handleVoiceLanguageChange = (nextLang: VoiceLanguageCode) => {
     if (isListening) {
@@ -558,44 +625,51 @@ export function PatientFormScreen({
           </div>
         )}
 
-        {followUpQuestions.length > 0 && (
-          <div className="followup-box stack-md">
-            <div className="stack-sm">
-              <span className="field-label">
-                Optional follow-up questions (facts only)
-              </span>
-              <span className="field-hint">
-                Your answers are added to the Problem note so the doctor can see
-                them.
-              </span>
-            </div>
-
-            {followUpQuestions.map((question) => (
-              <div key={question.id} className="field-group">
-                <label
-                  htmlFor={`followup-${question.id}`}
-                  className="field-label"
-                >
-                  {question.prompt}
-                </label>
-                <input
-                  id={`followup-${question.id}`}
-                  type="text"
-                  className="text-input"
-                  placeholder={question.placeholder}
-                  value={followUpAnswers[question.id] ?? ''}
-                  disabled={isSubmitting}
-                  onChange={(e) =>
-                    setFollowUpAnswers((prev) => ({
-                      ...prev,
-                      [question.id]: e.target.value,
-                    }))
-                  }
-                />
+        {!hasEmergencyText &&
+          (isLoadingFollowUps || followUpQuestions.length > 0) && (
+            <div className="followup-box stack-md">
+              <div className="stack-sm">
+                <span className="field-label">
+                  Optional follow-up questions (facts only)
+                </span>
+                <span className="field-hint">
+                  Questions are generated automatically to collect facts. They
+                  are not medical advice.
+                </span>
               </div>
-            ))}
-          </div>
-        )}
+
+              {isLoadingFollowUps && followUpQuestions.length === 0 ? (
+                <span className="field-hint" role="status">
+                  Preparing follow-up questions...
+                </span>
+              ) : (
+                followUpQuestions.map((question, index) => (
+                  <div key={question.id} className="field-group">
+                    <label
+                      htmlFor={`followup-${index}`}
+                      className="field-label"
+                    >
+                      {question.prompt}
+                    </label>
+                    <input
+                      id={`followup-${index}`}
+                      type="text"
+                      className="text-input"
+                      placeholder={question.placeholder}
+                      value={followUpAnswers[question.id] ?? ''}
+                      disabled={isSubmitting}
+                      onChange={(e) =>
+                        setFollowUpAnswers((prev) => ({
+                          ...prev,
+                          [question.id]: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                ))
+              )}
+            </div>
+          )}
 
         <div className="field-group">
           <span className="field-label">Duration</span>
