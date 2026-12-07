@@ -339,3 +339,43 @@ export async function insertDoctorReply(
     throw new Error(getErrorMessage(error, 'Failed to send reply.'))
   }
 }
+
+/**
+ * Calls the `summarize` Supabase Edge Function for a specific case ID.
+ */
+export async function summarizeCaseWithAI(caseId: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke<{
+    summary?: string
+    error?: string
+  }>('summarize', {
+    body: { case_id: caseId },
+  })
+
+  if (error) {
+    let serverMessage: string | undefined
+    const context = (error as { context?: unknown }).context
+    if (context instanceof Response) {
+      try {
+        const body = (await context.clone().json()) as { error?: unknown }
+        if (typeof body?.error === 'string' && body.error.trim()) {
+          serverMessage = body.error.trim()
+        }
+      } catch {
+        // Ignore non-JSON error bodies and fall back to friendly message
+      }
+    }
+    throw new Error(
+      serverMessage ||
+        'Could not generate an AI summary right now. Please try again.'
+    )
+  }
+
+  if (!data || typeof data.summary !== 'string' || !data.summary.trim()) {
+    throw new Error(
+      data?.error ||
+        'Could not generate an AI summary right now. Please try again.'
+    )
+  }
+
+  return data.summary.trim()
+}

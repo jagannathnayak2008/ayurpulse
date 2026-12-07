@@ -1,5 +1,5 @@
 import type { User } from '@supabase/supabase-js'
-import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { FormEvent, Fragment, ReactNode, useCallback, useEffect, useState } from 'react'
 import { CaseDetailsCard } from '../../components/CaseDetailsCard'
 import {
   checkCurrentDoctorSession,
@@ -7,11 +7,66 @@ import {
   insertDoctorReply,
   signInDoctorWithPassword,
   signOutDoctor,
+  summarizeCaseWithAI,
 } from '../../services/caseService'
 import { IntakeCase, ScreenId } from '../../types/case'
 
 interface DoctorDashboardScreenProps {
   onNavigate: (screen: ScreenId) => void
+}
+
+function renderBoldSegments(text: string): ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g)
+  return parts.map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={index}>{part.slice(2, -2)}</strong>
+    }
+    return <Fragment key={index}>{part}</Fragment>
+  })
+}
+
+function renderAiSummary(summary: string): ReactNode {
+  const lines = summary
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+
+  const blocks: ReactNode[] = []
+  let bulletBuffer: string[] = []
+
+  const flushBullets = (keyPrefix: string) => {
+    if (bulletBuffer.length === 0) return
+    blocks.push(
+      <ul
+        key={keyPrefix}
+        style={{ margin: '0.25rem 0 0', paddingLeft: '1.25rem' }}
+      >
+        {bulletBuffer.map((item, idx) => (
+          <li key={idx} style={{ marginBottom: '0.25rem' }}>
+            {renderBoldSegments(item)}
+          </li>
+        ))}
+      </ul>
+    )
+    bulletBuffer = []
+  }
+
+  lines.forEach((line, index) => {
+    const bulletMatch = line.match(/^(?:\*|-|•)\s+(.*)$/)
+    if (bulletMatch) {
+      bulletBuffer.push(bulletMatch[1])
+    } else {
+      flushBullets(`bullets-${index}`)
+      blocks.push(
+        <p key={`para-${index}`} style={{ margin: '0.25rem 0 0' }}>
+          {renderBoldSegments(line)}
+        </p>
+      )
+    }
+  })
+
+  flushBullets('bullets-end')
+  return blocks
 }
 
 export function DoctorDashboardScreen({
@@ -37,6 +92,11 @@ export function DoctorDashboardScreen({
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [replyErrors, setReplyErrors] = useState<Record<string, string>>({})
   const [sendingCaseId, setSendingCaseId] = useState<string | null>(null)
+  const [summaries, setSummaries] = useState<Record<string, string>>({})
+  const [summaryErrors, setSummaryErrors] = useState<Record<string, string>>({})
+  const [summarizingCaseId, setSummarizingCaseId] = useState<string | null>(
+    null
+  )
 
   const loadCases = useCallback(async () => {
     setIsLoadingCases(true)
@@ -129,6 +189,8 @@ export function DoctorDashboardScreen({
       setDoctorUser(null)
       setCases([])
       setCasesError(null)
+      setSummaries({})
+      setSummaryErrors({})
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : 'Could not sign out.'
@@ -171,6 +233,30 @@ export function DoctorDashboardScreen({
       }))
     } finally {
       setSendingCaseId(null)
+    }
+  }
+
+  const handleSummarize = async (caseId: string) => {
+    setSummarizingCaseId(caseId)
+    setSummaryErrors((prev) => {
+      const next = { ...prev }
+      delete next[caseId]
+      return next
+    })
+
+    try {
+      const summary = await summarizeCaseWithAI(caseId)
+      setSummaries((prev) => ({ ...prev, [caseId]: summary }))
+    } catch (err) {
+      setSummaryErrors((prev) => ({
+        ...prev,
+        [caseId]:
+          err instanceof Error
+            ? err.message
+            : 'Could not generate an AI summary right now. Please try again.',
+      }))
+    } finally {
+      setSummarizingCaseId(null)
     }
   }
 
@@ -367,8 +453,41 @@ export function DoctorDashboardScreen({
             const draft = drafts[item.id] ?? ''
             const error = replyErrors[item.id]
             const isSending = sendingCaseId === item.id
+            const summary = summaries[item.id]
+            const summaryError = summaryErrors[item.id]
+            const isSummarizing = summarizingCaseId === item.id
             return (
               <CaseDetailsCard key={item.id} intakeCase={item}>
+                <div className="stack-sm">
+                  <div className="btn-row">
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      disabled={isSummarizing}
+                      onClick={() => void handleSummarize(item.id)}
+                    >
+                      {isSummarizing ? 'Summarizing...' : 'Summarize with AI'}
+                    </button>
+                  </div>
+
+                  {summary && (
+                    <div className="reply-item stack-sm" role="region" aria-label="AI summary draft">
+                      <div className="reply-header">
+                        <span className="badge badge-demo">
+                          AI draft for doctor review. Not medical advice.
+                        </span>
+                      </div>
+                      <div>{renderAiSummary(summary)}</div>
+                    </div>
+                  )}
+
+                  {summaryError && (
+                    <div className="notice-box" role="alert">
+                      {summaryError}
+                    </div>
+                  )}
+                </div>
+
                 <form
                   className="stack-sm"
                   onSubmit={(e) => void handleReplySubmit(e, item.id)}
