@@ -1,78 +1,65 @@
-import { SAFETY_NOTICE, ScreenId } from '../../types/case'
+import { useTranslation } from '../../i18n/useTranslation'
+import { ScreenId } from '../../types/case'
 
 interface LandingScreenProps {
   onNavigate: (screen: ScreenId) => void
 }
 
 export function LandingScreen({ onNavigate }: LandingScreenProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="stack-lg">
       <section className="hero-card stack-md">
         <span className="badge badge-green" style={{ alignSelf: 'flex-start' }}>
-          Made-up Demo Data Only
+          {t('landing.badge')}
         </span>
-        <h1 className="page-title">
-          Your health story, ready before the doctor sees you.
-        </h1>
-        <p className="page-subtitle">
-          Tell us what&apos;s wrong. We check for warning signs and organize your
-          details for a doctor to review.
-        </p>
+        <h1 className="page-title">{t('landing.headline')}</h1>
+        <p className="page-subtitle">{t('landing.subtitle')}</p>
         <div className="btn-row">
           <button
             type="button"
             className="btn btn-primary"
             onClick={() => onNavigate('form')}
           >
-            Start Patient Form
+            {t('landing.ctaForm')}
           </button>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => onNavigate('records')}
           >
-            My Records
+            {t('landing.ctaRecords')}
           </button>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => onNavigate('doctor')}
           >
-            Doctor Dashboard
+            {t('landing.ctaDoctor')}
           </button>
         </div>
       </section>
 
       <div className="notice-box" role="note">
-        <strong>Safety &amp; made-up data notice:</strong> {SAFETY_NOTICE} Use
-        made-up details only. This prototype does not provide diagnoses or
-        medicine suggestions.
+        <strong>{t('landing.safetyLead')}</strong> {t('common.safetyNotice')}{' '}
+        {t('landing.safetyTail')}
       </div>
 
       <section className="feature-grid" aria-label="Core features">
         <div className="card stack-sm">
-          <h2 className="section-title">1. Emergency Screening</h2>
-          <p className="page-subtitle">
-            Warning checkboxes at the top of the intake form screen for chest
-            pain, severe difficulty breathing, and fainting with a direct Call
-            112 alert.
-          </p>
+          <h2 className="section-title">{t('landing.card1Title')}</h2>
+          <p className="page-subtitle">{t('landing.card1Body')}</p>
         </div>
 
         <div className="card stack-sm">
-          <h2 className="section-title">2. Patient Intake &amp; Records</h2>
-          <p className="page-subtitle">
-            Simple intake fields for made-up name, age, problem, and duration,
-            visible under My Records for the signed-in patient.
-          </p>
+          <h2 className="section-title">{t('landing.card2Title')}</h2>
+          <p className="page-subtitle">{t('landing.card2Body')}</p>
         </div>
 
         <div className="card stack-sm">
-          <h2 className="section-title">3. Doctor Dashboard</h2>
-          <p className="page-subtitle">
-            Urgent cases appear first for signed-in doctors so they can review
-            and post replies labelled &ldquo;Demo reply&rdquo;.
-          </p>
+          <h2 className="section-title">{t('landing.card3Title')}</h2>
+          <p className="page-subtitle">{t('landing.card3Body')}</p>
         </div>
       </section>
     </div>

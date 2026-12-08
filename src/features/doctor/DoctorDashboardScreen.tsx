@@ -1,6 +1,14 @@
 import type { User } from '@supabase/supabase-js'
-import { FormEvent, Fragment, ReactNode, useCallback, useEffect, useState } from 'react'
+import {
+  FormEvent,
+  Fragment,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+} from 'react'
 import { CaseDetailsCard } from '../../components/CaseDetailsCard'
+import { useTranslation } from '../../i18n/useTranslation'
 import {
   checkCurrentDoctorSession,
   getAllCasesForDoctor,
@@ -72,6 +80,7 @@ function renderAiSummary(summary: string): ReactNode {
 export function DoctorDashboardScreen({
   onNavigate,
 }: DoctorDashboardScreenProps) {
+  const { t } = useTranslation()
   const [doctorUser, setDoctorUser] = useState<User | null>(null)
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)
   const [authError, setAuthError] = useState<string | null>(null)
@@ -155,10 +164,10 @@ export function DoctorDashboardScreen({
 
     const nextErrors: { email?: string; password?: string } = {}
     if (!email.trim()) {
-      nextErrors.email = 'Please enter your email.'
+      nextErrors.email = t('doctor.errEmail')
     }
     if (!password) {
-      nextErrors.password = 'Please enter your password.'
+      nextErrors.password = t('doctor.errPassword')
     }
     setLoginErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
@@ -192,9 +201,7 @@ export function DoctorDashboardScreen({
       setSummaries({})
       setSummaryErrors({})
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Could not sign out.'
-      )
+      setAuthError(err instanceof Error ? err.message : 'Could not sign out.')
     } finally {
       setIsSigningOut(false)
     }
@@ -209,7 +216,7 @@ export function DoctorDashboardScreen({
     if (!text) {
       setReplyErrors((prev) => ({
         ...prev,
-        [caseId]: 'Please write a reply before sending.',
+        [caseId]: t('doctor.errReplyEmpty'),
       }))
       return
     }
@@ -263,9 +270,9 @@ export function DoctorDashboardScreen({
   if (isCheckingAuth) {
     return (
       <div className="stack-lg">
-        <h1 className="page-title">Doctor Dashboard</h1>
+        <h1 className="page-title">{t('doctor.title')}</h1>
         <div className="card" role="status">
-          Checking doctor sign-in status...
+          {t('doctor.checkingAuth')}
         </div>
       </div>
     )
@@ -275,24 +282,21 @@ export function DoctorDashboardScreen({
     return (
       <div className="stack-lg">
         <div className="stack-sm">
-          <h1 className="page-title">Doctor Sign In</h1>
-          <p className="page-subtitle">
-            Sign in with a verified doctor email and password to view all
-            patient cases and post replies.
-          </p>
+          <h1 className="page-title">{t('doctor.signInTitle')}</h1>
+          <p className="page-subtitle">{t('doctor.signInSubtitle')}</p>
         </div>
 
         <form className="card stack-md" onSubmit={handleLoginSubmit} noValidate>
           <div className="field-group">
             <label htmlFor="doctor-email" className="field-label">
-              Email
+              {t('doctor.emailLabel')}
             </label>
             <input
               id="doctor-email"
               type="email"
               autoComplete="email"
               className={`text-input${loginErrors.email ? ' has-error' : ''}`}
-              placeholder="doctor@example.com"
+              placeholder={t('doctor.emailPlaceholder')}
               value={email}
               disabled={isSigningIn}
               onChange={(e) => {
@@ -312,14 +316,14 @@ export function DoctorDashboardScreen({
 
           <div className="field-group">
             <label htmlFor="doctor-password" className="field-label">
-              Password
+              {t('doctor.passwordLabel')}
             </label>
             <input
               id="doctor-password"
               type="password"
               autoComplete="current-password"
               className={`text-input${loginErrors.password ? ' has-error' : ''}`}
-              placeholder="Enter password"
+              placeholder={t('doctor.passwordPlaceholder')}
               value={password}
               disabled={isSigningIn}
               onChange={(e) => {
@@ -339,7 +343,7 @@ export function DoctorDashboardScreen({
 
           {isSigningIn && (
             <div className="notice-box" role="status">
-              Signing in and verifying doctor account...
+              {t('doctor.signingInStatus')}
             </div>
           )}
 
@@ -355,7 +359,7 @@ export function DoctorDashboardScreen({
               className="btn btn-primary"
               disabled={isSigningIn}
             >
-              {isSigningIn ? 'Signing in...' : 'Sign in'}
+              {isSigningIn ? t('doctor.signingInBtn') : t('doctor.signInBtn')}
             </button>
           </div>
         </form>
@@ -369,21 +373,22 @@ export function DoctorDashboardScreen({
     <div className="stack-lg">
       <div className="case-header">
         <div className="stack-sm">
-          <h1 className="page-title">Doctor Dashboard</h1>
-          <p className="page-subtitle">
-            Urgent cases are listed first. Replies saved here appear in My
-            Records labelled &ldquo;Demo reply&rdquo;.
-          </p>
+          <h1 className="page-title">{t('doctor.title')}</h1>
+          <p className="page-subtitle">{t('doctor.subtitle')}</p>
           {doctorUser.email && (
-            <span className="muted-text">Signed in as {doctorUser.email}</span>
+            <span className="muted-text">
+              {t('doctor.signedInAs', { email: doctorUser.email })}
+            </span>
           )}
         </div>
 
         <div className="btn-row">
-          <span className="badge badge-green">Total: {cases.length}</span>
+          <span className="badge badge-green">
+            {t('doctor.totalBadge', { count: cases.length })}
+          </span>
           {urgentCount > 0 && (
             <span className="badge badge-emergency">
-              Urgent: {urgentCount}
+              {t('doctor.urgentBadge', { count: urgentCount })}
             </span>
           )}
           <button
@@ -392,7 +397,7 @@ export function DoctorDashboardScreen({
             disabled={isLoadingCases}
             onClick={() => void loadCases()}
           >
-            {isLoadingCases ? 'Refreshing...' : 'Refresh'}
+            {isLoadingCases ? t('common.refreshing') : t('common.refresh')}
           </button>
           <button
             type="button"
@@ -400,14 +405,15 @@ export function DoctorDashboardScreen({
             disabled={isSigningOut}
             onClick={() => void handleSignOut()}
           >
-            {isSigningOut ? 'Signing out...' : 'Sign out'}
+            {isSigningOut
+              ? t('doctor.signingOutBtn')
+              : t('doctor.signOutBtn')}
           </button>
         </div>
       </div>
 
       <div className="notice-box" role="note">
-        Demo view: replies are saved in the database but are not real medical
-        advice. Use made-up data only.
+        {t('doctor.demoNote')}
       </div>
 
       {authError && (
@@ -418,30 +424,27 @@ export function DoctorDashboardScreen({
 
       {isLoadingCases && (
         <div className="card" role="status">
-          Loading patient cases...
+          {t('doctor.loadingCases')}
         </div>
       )}
 
       {casesError && (
         <div className="notice-box" role="alert">
-          <strong>Error loading cases:</strong> {casesError}
+          <strong>{t('doctor.errorLoadingPrefix')}</strong> {casesError}
         </div>
       )}
 
       {!isLoadingCases && !casesError && cases.length === 0 && (
         <div className="card stack-md">
-          <h2 className="section-title">No patient cases submitted yet</h2>
-          <p className="page-subtitle">
-            Submit a made-up case in the Patient Form to test urgent sorting and
-            demo replies.
-          </p>
+          <h2 className="section-title">{t('doctor.emptyTitle')}</h2>
+          <p className="page-subtitle">{t('doctor.emptySubtitle')}</p>
           <div className="btn-row">
             <button
               type="button"
               className="btn btn-primary"
               onClick={() => onNavigate('form')}
             >
-              Open Patient Form
+              {t('doctor.openFormBtn')}
             </button>
           </div>
         </div>
@@ -466,15 +469,21 @@ export function DoctorDashboardScreen({
                       disabled={isSummarizing}
                       onClick={() => void handleSummarize(item.id)}
                     >
-                      {isSummarizing ? 'Summarizing...' : 'Summarize with AI'}
+                      {isSummarizing
+                        ? t('doctor.summarizingBtn')
+                        : t('doctor.summarizeBtn')}
                     </button>
                   </div>
 
                   {summary && (
-                    <div className="reply-item stack-sm" role="region" aria-label="AI summary draft">
+                    <div
+                      className="reply-item stack-sm"
+                      role="region"
+                      aria-label="AI summary draft"
+                    >
                       <div className="reply-header">
                         <span className="badge badge-demo">
-                          AI draft for doctor review. Not medical advice.
+                          {t('doctor.aiLabel')}
                         </span>
                       </div>
                       <div>{renderAiSummary(summary)}</div>
@@ -493,17 +502,14 @@ export function DoctorDashboardScreen({
                   onSubmit={(e) => void handleReplySubmit(e, item.id)}
                   noValidate
                 >
-                  <label
-                    htmlFor={`reply-${item.id}`}
-                    className="field-label"
-                  >
-                    Write demo reply
+                  <label htmlFor={`reply-${item.id}`} className="field-label">
+                    {t('doctor.writeReplyLabel')}
                   </label>
                   <textarea
                     id={`reply-${item.id}`}
                     rows={2}
                     className={`text-area${error ? ' has-error' : ''}`}
-                    placeholder="Write your reply to the patient"
+                    placeholder={t('doctor.replyPlaceholder')}
                     value={draft}
                     disabled={isSending}
                     onChange={(e) => {
@@ -531,7 +537,9 @@ export function DoctorDashboardScreen({
                       className="btn btn-primary"
                       disabled={isSending}
                     >
-                      {isSending ? 'Sending...' : 'Send Demo Reply'}
+                      {isSending
+                        ? t('doctor.sendingReplyBtn')
+                        : t('doctor.sendReplyBtn')}
                     </button>
                   </div>
                 </form>

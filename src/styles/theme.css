@@ -154,6 +154,46 @@ textarea {
   background-color: rgba(255, 255, 255, 0.18);
 }
 
+.header-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.lang-btn {
+  min-height: 32px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background-color: transparent;
+  color: var(--surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lang-btn:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.lang-btn.is-active {
+  background-color: var(--surface);
+  color: var(--green-900);
+  border-color: var(--surface);
+}
+
+.lang-btn:focus-visible {
+  outline: 3px solid var(--green-700);
+  outline-offset: 2px;
+}
+
 .nav-btn.is-active {
   background-color: var(--surface);
   color: var(--green-900);
@@ -649,6 +689,14 @@ textarea:focus-visible {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+
+  .header-controls {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
   }
 
   .main-content {

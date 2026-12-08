@@ -1,4 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
+import { TranslationKey } from '../../i18n/en'
+import { AppLanguage, useTranslation } from '../../i18n/useTranslation'
 import {
   FollowUpLanguage,
   generateFollowUpQuestions,
@@ -7,13 +9,11 @@ import {
   DURATION_UNITS,
   DurationUnit,
   NewCaseInput,
-  SAFETY_NOTICE,
   WARNING_OPTIONS,
   WarningKey,
 } from '../../types/case'
 import {
   FollowUpQuestion,
-  OUT_OF_SCOPE_ESCALATION_MESSAGE,
   VOICE_LANGUAGES,
   VoiceLanguageCode,
   detectEmergencyPhrases,
@@ -63,7 +63,7 @@ declare global {
 interface PatientFormScreenProps {
   onSubmitCase: (input: NewCaseInput) => Promise<void>
   onOpenUrgent: (warnings: WarningKey[], caseSaved: boolean) => void
-  onEscalateEmergencyText: (terms: string[], message: string) => void
+  onEscalateEmergencyText: (terms: string[]) => void
 }
 
 interface FormErrors {
@@ -74,9 +74,20 @@ interface FormErrors {
   durationUnit?: string
 }
 
-const VOICE_UNAVAILABLE_MESSAGE =
-  "Voice isn't available for this language in your browser. Please type."
 const MAX_DONE_PRESSES = 3
+
+const WARNING_KEY_MAP: Record<WarningKey, TranslationKey> = {
+  chestPain: 'warnings.chestPain',
+  severeBreathing: 'warnings.severeBreathing',
+  fainting: 'warnings.fainting',
+}
+
+const UNIT_KEY_MAP: Record<DurationUnit, TranslationKey> = {
+  hours: 'units.hours',
+  days: 'units.days',
+  weeks: 'units.weeks',
+  months: 'units.months',
+}
 
 function toFollowUpLanguage(code: VoiceLanguageCode): FollowUpLanguage {
   if (code === 'hi-IN') return 'hi'
@@ -84,11 +95,19 @@ function toFollowUpLanguage(code: VoiceLanguageCode): FollowUpLanguage {
   return 'en'
 }
 
+function toDefaultVoiceLanguage(lang: AppLanguage): VoiceLanguageCode {
+  if (lang === 'hi') return 'hi-IN'
+  if (lang === 'or') return 'or-IN'
+  return 'en-IN'
+}
+
 export function PatientFormScreen({
   onSubmitCase,
   onOpenUrgent,
   onEscalateEmergencyText,
 }: PatientFormScreenProps) {
+  const { language, t } = useTranslation()
+
   const [warnings, setWarnings] = useState<WarningKey[]>([])
   const [patientName, setPatientName] = useState('')
   const [age, setAge] = useState('')
@@ -106,10 +125,15 @@ export function PatientFormScreen({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
-  const [voiceLang, setVoiceLang] = useState<VoiceLanguageCode>('en-IN')
+  const [voiceLang, setVoiceLang] = useState<VoiceLanguageCode>(() =>
+    toDefaultVoiceLanguage(language)
+  )
+  const hasManualVoiceChoiceRef = useRef(false)
   const [isListening, setIsListening] = useState(false)
   const isListeningRef = useRef(false)
-  const [voiceStatus, setVoiceStatus] = useState<string | null>(null)
+  const [voiceStatusKey, setVoiceStatusKey] = useState<TranslationKey | null>(
+    null
+  )
   const [unsupportedLanguages, setUnsupportedLanguages] = useState<
     Partial<Record<VoiceLanguageCode, boolean>>
   >({})
@@ -132,6 +156,13 @@ export function PatientFormScreen({
   const isBrowserVoiceSupported = Boolean(speechCtor)
   const isCurrentLanguageUnsupported =
     !isBrowserVoiceSupported || Boolean(unsupportedLanguages[voiceLang])
+
+  useEffect(() => {
+    if (!hasManualVoiceChoiceRef.current && !isListeningRef.current) {
+      setVoiceLang(toDefaultVoiceLanguage(language))
+      setVoiceStatusKey(null)
+    }
+  }, [language])
 
   useEffect(() => {
     return () => {
@@ -201,18 +232,19 @@ export function PatientFormScreen({
   const hasEmergencyText = emergencyPhrasesInProblem.length > 0
 
   const handleVoiceLanguageChange = (nextLang: VoiceLanguageCode) => {
+    hasManualVoiceChoiceRef.current = true
     if (isListeningRef.current) {
       recognitionRef.current?.stop()
       isListeningRef.current = false
       setIsListening(false)
     }
     setVoiceLang(nextLang)
-    setVoiceStatus(null)
+    setVoiceStatusKey(null)
   }
 
   const handleSpeakClick = () => {
     if (!speechCtor || isCurrentLanguageUnsupported) {
-      setVoiceStatus(VOICE_UNAVAILABLE_MESSAGE)
+      setVoiceStatusKey('form.voiceUnavailable')
       return
     }
 
@@ -223,7 +255,7 @@ export function PatientFormScreen({
       return
     }
 
-    setVoiceStatus(null)
+    setVoiceStatusKey(null)
 
     try {
       const recognition = new speechCtor()
@@ -255,23 +287,15 @@ export function PatientFormScreen({
           event.error === 'service-not-allowed'
         ) {
           setUnsupportedLanguages((prev) => ({ ...prev, [voiceLang]: true }))
-          setVoiceStatus(VOICE_UNAVAILABLE_MESSAGE)
+          setVoiceStatusKey('form.voiceUnavailable')
         } else if (event.error === 'not-allowed') {
-          setVoiceStatus(
-            'Microphone permission was denied. Please allow microphone access in your browser settings or type.'
-          )
+          setVoiceStatusKey('form.voiceDenied')
         } else if (event.error === 'audio-capture') {
-          setVoiceStatus(
-            'No microphone was found on this device. Please type your details.'
-          )
+          setVoiceStatusKey('form.voiceNoMic')
         } else if (event.error === 'no-speech') {
-          setVoiceStatus(
-            'No speech was detected. Please try again or type your details.'
-          )
+          setVoiceStatusKey('form.voiceNoSpeech')
         } else {
-          setVoiceStatus(
-            'Voice input could not complete. Please type your details.'
-          )
+          setVoiceStatusKey('form.voiceFailed')
         }
         resolveStopWaiters()
       }
@@ -289,7 +313,7 @@ export function PatientFormScreen({
     } catch {
       isListeningRef.current = false
       setIsListening(false)
-      setVoiceStatus(VOICE_UNAVAILABLE_MESSAGE)
+      setVoiceStatusKey('form.voiceUnavailable')
     }
   }
 
@@ -306,7 +330,7 @@ export function PatientFormScreen({
 
     const emergencyTerms = detectEmergencyPhrases(trimmed)
     if (emergencyTerms.length > 0) {
-      onEscalateEmergencyText(emergencyTerms, OUT_OF_SCOPE_ESCALATION_MESSAGE)
+      onEscalateEmergencyText(emergencyTerms)
       return
     }
 
@@ -317,10 +341,10 @@ export function PatientFormScreen({
     setActiveFollowUpQuestions([])
 
     const requestId = ++followUpRequestSeq.current
-    const language = toFollowUpLanguage(voiceLang)
+    const followUpLang = toFollowUpLanguage(voiceLang)
 
     try {
-      const aiQuestions = await generateFollowUpQuestions(trimmed, language)
+      const aiQuestions = await generateFollowUpQuestions(trimmed, followUpLang)
       if (followUpRequestSeq.current !== requestId) return
 
       if (aiQuestions.length > 0) {
@@ -328,7 +352,7 @@ export function PatientFormScreen({
           aiQuestions.map((prompt) => ({
             id: prompt,
             prompt,
-            placeholder: 'Your answer (optional)',
+            placeholder: t('form.followUpAnswerPlaceholder'),
           }))
         )
         setUsingStandardFallback(false)
@@ -355,63 +379,57 @@ export function PatientFormScreen({
     const missingGaps: string[] = []
 
     if (!patientName.trim()) {
-      nextErrors.patientName = 'Please enter a made-up name.'
+      nextErrors.patientName = t('form.errName')
     }
 
     const trimmedAge = age.trim()
     if (!trimmedAge) {
-      nextErrors.age = 'Please enter an age (whole number from 1 to 120).'
-      missingGaps.push('age')
+      nextErrors.age = t('form.errAgeEmpty')
+      missingGaps.push(t('form.missingAge'))
     } else if (!/^\d+$/.test(trimmedAge)) {
-      nextErrors.age =
-        'Age must be a whole number from 1 to 120 (no decimals or letters).'
+      nextErrors.age = t('form.errAgeWhole')
     } else {
       const numericAge = Number(trimmedAge)
       if (numericAge < 1) {
-        nextErrors.age =
-          'Age must be a whole number from 1 to 120. For babies under 1, see a doctor directly.'
+        nextErrors.age = t('form.errAgeBaby')
       } else if (numericAge > 120) {
-        nextErrors.age = 'Age must be a whole number from 1 to 120.'
+        nextErrors.age = t('form.errAgeRange')
       }
     }
 
     const trimmedProblem = currentProblem.trim()
     if (!trimmedProblem) {
-      nextErrors.problem =
-        'Please add a little more detail so the doctor can help you (describe the problem in at least 15 characters).'
-      missingGaps.push('problem description')
+      nextErrors.problem = t('form.errProblemEmpty')
+      missingGaps.push(t('form.missingProblem'))
     } else if (trimmedProblem.length < 15) {
-      nextErrors.problem =
-        'Please add a little more detail so the doctor can help you (at least 15 characters).'
-      missingGaps.push('more detail in problem (at least 15 characters)')
+      nextErrors.problem = t('form.errProblemShort')
+      missingGaps.push(t('form.missingProblemDetail'))
     }
 
     const trimmedDurationAmount = durationAmount.trim()
     let durationMissing = false
     if (!trimmedDurationAmount) {
-      nextErrors.durationAmount = 'Please enter a duration number.'
+      nextErrors.durationAmount = t('form.errDurationEmpty')
       durationMissing = true
     } else if (
       !/^\d+$/.test(trimmedDurationAmount) ||
       Number(trimmedDurationAmount) < 1
     ) {
-      nextErrors.durationAmount =
-        'Please enter a whole duration number of 1 or more.'
+      nextErrors.durationAmount = t('form.errDurationInvalid')
     }
 
     if (!durationUnit) {
-      nextErrors.durationUnit =
-        'Please select a unit (hours, days, weeks, or months).'
+      nextErrors.durationUnit = t('form.errDurationUnit')
       durationMissing = true
     }
 
     if (durationMissing) {
-      missingGaps.push('duration')
+      missingGaps.push(t('form.missingDuration'))
     }
 
     const missingSummary =
       missingGaps.length > 0
-        ? `Please add a little more detail so the doctor can help you. Missing: ${missingGaps.join(', ')}.`
+        ? t('form.missingSummary', { gaps: missingGaps.join(', ') })
         : null
 
     return { nextErrors, missingSummary }
@@ -424,7 +442,7 @@ export function PatientFormScreen({
     const finalProblem = await stopVoiceAndAwaitFinalText()
     const emergencyTerms = detectEmergencyPhrases(finalProblem)
     if (emergencyTerms.length > 0) {
-      onEscalateEmergencyText(emergencyTerms, OUT_OF_SCOPE_ESCALATION_MESSAGE)
+      onEscalateEmergencyText(emergencyTerms)
       return
     }
 
@@ -454,9 +472,7 @@ export function PatientFormScreen({
       })
     } catch (err) {
       setSubmitError(
-        err instanceof Error
-          ? err.message
-          : 'Could not save your case. Please try again.'
+        err instanceof Error ? err.message : t('form.saveErrorFallback')
       )
     } finally {
       setIsSubmitting(false)
@@ -469,11 +485,8 @@ export function PatientFormScreen({
   return (
     <div className="stack-lg">
       <div className="stack-sm">
-        <h1 className="page-title">Patient Intake Form</h1>
-        <p className="page-subtitle">
-          Enter made-up details only. This form collects intake notes and does
-          not diagnose or suggest medicines.
-        </p>
+        <h1 className="page-title">{t('form.title')}</h1>
+        <p className="page-subtitle">{t('form.subtitle')}</p>
       </div>
 
       <form className="card stack-lg" onSubmit={handleSubmit} noValidate>
@@ -482,9 +495,7 @@ export function PatientFormScreen({
             hasUrgentWarning ? ' has-warning' : ''
           }`}
         >
-          <legend className="warning-legend">
-            Emergency warning check (tick if present right now)
-          </legend>
+          <legend className="warning-legend">{t('form.warningsLegend')}</legend>
 
           <div className="checkbox-list">
             {WARNING_OPTIONS.map((option) => {
@@ -497,7 +508,7 @@ export function PatientFormScreen({
                     disabled={isSubmitting}
                     onChange={() => toggleWarning(option.key)}
                   />
-                  <span>{option.label}</span>
+                  <span>{t(WARNING_KEY_MAP[option.key])}</span>
                 </label>
               )
             })}
@@ -505,15 +516,12 @@ export function PatientFormScreen({
         </fieldset>
 
         <div className="notice-box" role="note">
-          {SAFETY_NOTICE}
+          {t('common.safetyNotice')}
         </div>
 
         {hasUrgentWarning && (
           <div className="emergency-box stack-sm" role="alert">
-            <strong>
-              Emergency warning selected. Seek immediate help or call 112 right
-              away.
-            </strong>
+            <strong>{t('form.urgentSelected')}</strong>
             <div className="btn-row">
               <button
                 type="button"
@@ -521,7 +529,7 @@ export function PatientFormScreen({
                 disabled={isSubmitting}
                 onClick={() => onOpenUrgent(warnings, false)}
               >
-                Open Urgent Help Alert (112)
+                {t('form.openUrgentBtn')}
               </button>
             </div>
           </div>
@@ -530,13 +538,13 @@ export function PatientFormScreen({
         <div className="field-grid field-grid-two">
           <div className="field-group">
             <label htmlFor="patient-name" className="field-label">
-              Made-up name
+              {t('form.nameLabel')}
             </label>
             <input
               id="patient-name"
               type="text"
               className={`text-input${errors.patientName ? ' has-error' : ''}`}
-              placeholder="e.g., Aarav Demo"
+              placeholder={t('form.namePlaceholder')}
               value={patientName}
               disabled={isSubmitting}
               onChange={(e) => {
@@ -547,9 +555,7 @@ export function PatientFormScreen({
               }}
               aria-invalid={Boolean(errors.patientName)}
             />
-            <span className="field-hint">
-              Please use a fictional name, not your real name.
-            </span>
+            <span className="field-hint">{t('form.nameHint')}</span>
             {errors.patientName && (
               <span className="field-error" role="status">
                 {errors.patientName}
@@ -559,7 +565,7 @@ export function PatientFormScreen({
 
           <div className="field-group">
             <label htmlFor="patient-age" className="field-label">
-              Age
+              {t('form.ageLabel')}
             </label>
             <input
               id="patient-age"
@@ -569,7 +575,7 @@ export function PatientFormScreen({
               step={1}
               inputMode="numeric"
               className={`text-input${errors.age ? ' has-error' : ''}`}
-              placeholder="e.g., 34"
+              placeholder={t('form.agePlaceholder')}
               value={age}
               disabled={isSubmitting}
               onChange={(e) => {
@@ -581,10 +587,7 @@ export function PatientFormScreen({
               }}
               aria-invalid={Boolean(errors.age)}
             />
-            <span className="field-hint">
-              Whole number from 1 to 120. For babies under 1, see a doctor
-              directly.
-            </span>
+            <span className="field-hint">{t('form.ageHint')}</span>
             {errors.age && (
               <span className="field-error" role="status">
                 {errors.age}
@@ -596,12 +599,12 @@ export function PatientFormScreen({
         <div className="field-group">
           <div className="problem-header">
             <label htmlFor="patient-problem" className="field-label">
-              Problem
+              {t('form.problemLabel')}
             </label>
 
             <div className="voice-controls">
               <label htmlFor="voice-language" className="field-hint">
-                Voice language
+                {t('form.voiceLanguageLabel')}
               </label>
               <select
                 id="voice-language"
@@ -625,22 +628,24 @@ export function PatientFormScreen({
                 disabled={isSubmitting || isCurrentLanguageUnsupported}
                 onClick={handleSpeakClick}
               >
-                {isListening ? 'Stop' : 'Speak'}
+                {isListening ? t('form.stopBtn') : t('form.speakBtn')}
               </button>
             </div>
           </div>
 
-          {(isCurrentLanguageUnsupported || voiceStatus) && (
+          {(isCurrentLanguageUnsupported || voiceStatusKey) && (
             <span className="field-error" role="status">
               {isCurrentLanguageUnsupported
-                ? VOICE_UNAVAILABLE_MESSAGE
-                : voiceStatus}
+                ? t('form.voiceUnavailable')
+                : voiceStatusKey
+                  ? t(voiceStatusKey)
+                  : ''}
             </span>
           )}
 
           {isListening && (
             <span className="field-hint" role="status">
-              Listening...
+              {t('form.listening')}
             </span>
           )}
 
@@ -648,16 +653,13 @@ export function PatientFormScreen({
             id="patient-problem"
             rows={4}
             className={`text-area${errors.problem ? ' has-error' : ''}`}
-            placeholder="Describe the main issue in plain words (made-up demo details)"
+            placeholder={t('form.problemPlaceholder')}
             value={problem}
             disabled={isSubmitting}
             onChange={(e) => updateProblemText(e.target.value)}
             aria-invalid={Boolean(errors.problem)}
           />
-          <span className="field-hint">
-            Include at least 15 characters, then press Done to answer optional
-            follow-up questions.
-          </span>
+          <span className="field-hint">{t('form.problemHint')}</span>
           {errors.problem && (
             <span className="field-error" role="status">
               {errors.problem}
@@ -676,34 +678,30 @@ export function PatientFormScreen({
                 }
                 onClick={() => void handleDoneClick()}
               >
-                Done
+                {t('form.doneBtn')}
               </button>
             </div>
           )}
 
           {!showFollowUpSection && donePressCount >= MAX_DONE_PRESSES && (
             <span className="field-hint">
-              Limit of {MAX_DONE_PRESSES} Done checks reached for this form. You
-              can still edit your problem and save.
+              {t('form.doneLimitReached', { max: MAX_DONE_PRESSES })}
             </span>
           )}
         </div>
 
         {hasEmergencyText && (
           <div className="emergency-box stack-sm" role="alert">
-            <strong>{OUT_OF_SCOPE_ESCALATION_MESSAGE}</strong>
+            <strong>{t('urgent.outOfScope')}</strong>
             <div className="btn-row">
               <button
                 type="button"
                 className="btn btn-emergency"
                 onClick={() =>
-                  onEscalateEmergencyText(
-                    emergencyPhrasesInProblem,
-                    OUT_OF_SCOPE_ESCALATION_MESSAGE
-                  )
+                  onEscalateEmergencyText(emergencyPhrasesInProblem)
                 }
               >
-                Open Urgent Help (Call 112)
+                {t('form.openUrgentCallBtn')}
               </button>
             </div>
           </div>
@@ -712,38 +710,37 @@ export function PatientFormScreen({
         {!hasEmergencyText && showFollowUpSection && (
           <div className="followup-box stack-md">
             <div className="stack-sm">
-              <span className="field-label">
-                Optional follow-up questions (facts only)
-              </span>
-              <span className="field-hint">
-                Questions are generated automatically to collect facts. They are
-                not medical advice.
-              </span>
+              <span className="field-label">{t('form.followUpsTitle')}</span>
+              <span className="field-hint">{t('form.followUpsNote')}</span>
               {usingStandardFallback && (
-                <span className="badge badge-green" style={{ alignSelf: 'flex-start' }}>
-                  Showing standard questions
+                <span
+                  className="badge badge-green"
+                  style={{ alignSelf: 'flex-start' }}
+                >
+                  {t('form.followUpsStandardBadge')}
                 </span>
               )}
             </div>
 
             {isPreparingQuestions ? (
               <span className="field-hint" role="status">
-                Preparing a few questions...
+                {t('form.followUpsPreparing')}
               </span>
             ) : (
               activeFollowUpQuestions.map((question, index) => (
                 <div key={question.id} className="field-group">
-                  <label
-                    htmlFor={`followup-${index}`}
-                    className="field-label"
-                  >
+                  <label htmlFor={`followup-${index}`} className="field-label">
                     {question.prompt}
                   </label>
                   <input
                     id={`followup-${index}`}
                     type="text"
                     className="text-input"
-                    placeholder={question.placeholder}
+                    placeholder={
+                      usingStandardFallback
+                        ? question.placeholder
+                        : t('form.followUpAnswerPlaceholder')
+                    }
                     value={followUpAnswers[question.id] ?? ''}
                     disabled={isSubmitting}
                     onChange={(e) =>
@@ -760,11 +757,11 @@ export function PatientFormScreen({
         )}
 
         <div className="field-group">
-          <span className="field-label">Duration</span>
+          <span className="field-label">{t('form.durationLabel')}</span>
           <div className="duration-grid">
             <div className="field-group">
               <label htmlFor="patient-duration-value" className="field-hint">
-                Number
+                {t('form.durationNumberLabel')}
               </label>
               <input
                 id="patient-duration-value"
@@ -775,7 +772,7 @@ export function PatientFormScreen({
                 className={`text-input${
                   errors.durationAmount ? ' has-error' : ''
                 }`}
-                placeholder="e.g., 8"
+                placeholder={t('form.durationNumberPlaceholder')}
                 value={durationAmount}
                 disabled={isSubmitting}
                 onChange={(e) => {
@@ -799,7 +796,7 @@ export function PatientFormScreen({
 
             <div className="field-group">
               <label htmlFor="patient-duration-unit" className="field-hint">
-                Unit
+                {t('form.durationUnitLabel')}
               </label>
               <select
                 id="patient-duration-unit"
@@ -817,10 +814,10 @@ export function PatientFormScreen({
                 }}
                 aria-invalid={Boolean(errors.durationUnit)}
               >
-                <option value="">Select unit</option>
+                <option value="">{t('form.durationSelectUnit')}</option>
                 {DURATION_UNITS.map((unit) => (
                   <option key={unit} value={unit}>
-                    {unit}
+                    {t(UNIT_KEY_MAP[unit])}
                   </option>
                 ))}
               </select>
@@ -841,13 +838,13 @@ export function PatientFormScreen({
 
         {isSubmitting && (
           <div className="notice-box" role="status">
-            Saving your case securely...
+            {t('form.savingNotice')}
           </div>
         )}
 
         {submitError && (
           <div className="notice-box" role="alert">
-            <strong>Could not save case:</strong> {submitError}
+            <strong>{t('form.saveErrorPrefix')}</strong> {submitError}
           </div>
         )}
 
@@ -862,12 +859,12 @@ export function PatientFormScreen({
             }`}
           >
             {isSubmitting
-              ? 'Saving...'
+              ? t('form.submitSaving')
               : hasEmergencyText
-                ? 'Open Urgent Help (112)'
+                ? t('form.submitUrgentText')
                 : hasUrgentWarning
-                  ? 'Save Urgent Case & Open 112 Alert'
-                  : 'Save Case'}
+                  ? t('form.submitUrgentCheckbox')
+                  : t('form.submitSave')}
           </button>
         </div>
       </form>

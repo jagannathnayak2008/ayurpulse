@@ -1,5 +1,6 @@
 import { formatTimestamp } from '../../components/CaseDetailsCard'
-import { IntakeCase, SAFETY_NOTICE, ScreenId } from '../../types/case'
+import { useTranslation } from '../../i18n/useTranslation'
+import { IntakeCase, ScreenId } from '../../types/case'
 
 interface CaseSavedScreenProps {
   savedCase: IntakeCase | null
@@ -10,45 +11,44 @@ export function CaseSavedScreen({
   savedCase,
   onNavigate,
 }: CaseSavedScreenProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="stack-lg">
       <section className="card stack-md">
         <span className="badge badge-green" style={{ alignSelf: 'flex-start' }}>
-          Saved
+          {t('saved.badge')}
         </span>
-        <h1 className="page-title">Case Saved</h1>
-        <p className="page-subtitle">
-          Your made-up intake note has been saved and is now visible in My
-          Records and on the Doctor Dashboard.
-        </p>
+        <h1 className="page-title">{t('saved.title')}</h1>
+        <p className="page-subtitle">{t('saved.subtitle')}</p>
 
         {savedCase && (
           <ul className="summary-list">
             <li className="summary-row">
-              <strong>Made-up name</strong>
+              <strong>{t('saved.name')}</strong>
               <span>{savedCase.patientName}</span>
             </li>
             <li className="summary-row">
-              <strong>Age</strong>
+              <strong>{t('saved.age')}</strong>
               <span>{savedCase.age}</span>
             </li>
             <li className="summary-row">
-              <strong>Duration</strong>
+              <strong>{t('saved.duration')}</strong>
               <span>{savedCase.duration}</span>
             </li>
             <li className="summary-row">
-              <strong>Problem</strong>
-              <span>{savedCase.problem}</span>
+              <strong>{t('saved.problem')}</strong>
+              <span style={{ whiteSpace: 'pre-line' }}>{savedCase.problem}</span>
             </li>
             <li className="summary-row">
-              <strong>Saved at</strong>
+              <strong>{t('saved.savedAt')}</strong>
               <span>{formatTimestamp(savedCase.createdAt)}</span>
             </li>
           </ul>
         )}
 
         <div className="notice-box" role="note">
-          {SAFETY_NOTICE}
+          {t('common.safetyNotice')}
         </div>
 
         <div className="btn-row">
@@ -57,21 +57,21 @@ export function CaseSavedScreen({
             className="btn btn-primary"
             onClick={() => onNavigate('records')}
           >
-            View My Records
+            {t('saved.viewRecords')}
           </button>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => onNavigate('form')}
           >
-            Submit Another Case
+            {t('saved.submitAnother')}
           </button>
           <button
             type="button"
             className="btn btn-subtle"
             onClick={() => onNavigate('landing')}
           >
-            Back to Landing
+            {t('saved.backLanding')}
           </button>
         </div>
       </section>

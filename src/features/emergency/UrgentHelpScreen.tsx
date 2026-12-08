@@ -1,36 +1,46 @@
-import { WARNING_OPTIONS, WarningKey } from '../../types/case'
+import { TranslationKey } from '../../i18n/en'
+import { useTranslation } from '../../i18n/useTranslation'
+import { WarningKey } from '../../types/case'
 
 interface UrgentHelpScreenProps {
   warnings: WarningKey[]
   emergencyTerms?: string[]
-  escalationMessage?: string | null
+  isOutOfScopeEscalation?: boolean
   caseSaved: boolean
   onBack: () => void
   onOpenDoctor: () => void
 }
 
-const WARNING_LABEL_MAP = Object.fromEntries(
-  WARNING_OPTIONS.map((option) => [option.key, option.label])
-)
+const WARNING_KEY_MAP: Record<WarningKey, TranslationKey> = {
+  chestPain: 'warnings.chestPain',
+  severeBreathing: 'warnings.severeBreathing',
+  fainting: 'warnings.fainting',
+}
 
 export function UrgentHelpScreen({
   warnings,
   emergencyTerms = [],
-  escalationMessage = null,
+  isOutOfScopeEscalation = false,
   caseSaved,
   onBack,
   onOpenDoctor,
 }: UrgentHelpScreenProps) {
+  const { t } = useTranslation()
+
   return (
     <section className="emergency-screen stack-lg" role="alert">
       <div className="stack-sm">
-        <span className="badge badge-emergency" style={{ alignSelf: 'flex-start' }}>
-          Emergency Alert
+        <span
+          className="badge badge-emergency"
+          style={{ alignSelf: 'flex-start' }}
+        >
+          {t('urgent.badge')}
         </span>
-        <h1 className="page-title">Seek Urgent Medical Help Now</h1>
+        <h1 className="page-title">{t('urgent.title')}</h1>
         <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600 }}>
-          {escalationMessage ||
-            'One or more emergency warning signs were selected. Do not wait for an online reply—call emergency services or go to the nearest emergency hospital immediately.'}
+          {isOutOfScopeEscalation
+            ? t('urgent.outOfScope')
+            : t('urgent.defaultMessage')}
         </p>
       </div>
 
@@ -43,10 +53,12 @@ export function UrgentHelpScreen({
             padding: '0.9rem 1rem',
           }}
         >
-          <strong>Emergency indicators detected:</strong>
+          <strong>{t('urgent.indicatorsTitle')}</strong>
           <ul style={{ margin: '0.45rem 0 0', paddingLeft: '1.25rem' }}>
             {warnings.map((key) => (
-              <li key={key}>{WARNING_LABEL_MAP[key] ?? key}</li>
+              <li key={key}>
+                {WARNING_KEY_MAP[key] ? t(WARNING_KEY_MAP[key]) : key}
+              </li>
             ))}
             {emergencyTerms.map((term) => (
               <li key={term}>{term}</li>
@@ -55,19 +67,14 @@ export function UrgentHelpScreen({
         </div>
       )}
 
-      {caseSaved && (
-        <p style={{ margin: 0 }}>
-          Your urgent intake note has also been saved and placed at the top of
-          the Doctor Dashboard.
-        </p>
-      )}
+      {caseSaved && <p style={{ margin: 0 }}>{t('urgent.savedNote')}</p>}
 
       <div className="btn-row">
         <a href="tel:112" className="btn btn-emergency">
-          Call 112
+          {t('urgent.call112')}
         </a>
         <button type="button" className="btn btn-secondary" onClick={onBack}>
-          Back
+          {t('urgent.back')}
         </button>
         {caseSaved && (
           <button
@@ -75,7 +82,7 @@ export function UrgentHelpScreen({
             className="btn btn-subtle"
             onClick={onOpenDoctor}
           >
-            View Doctor Dashboard
+            {t('urgent.viewDoctor')}
           </button>
         )}
       </div>

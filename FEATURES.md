@@ -5,3 +5,4 @@ Day 4: Prakriti and lifestyle quiz, Vata/Pitta/Kapha education, Nadi Pariksha as
 Day 5: prescriptions, clinician notes and corrections, visit summaries, reminders, consent, data sharing, doctor availability (simulated), case status and flagged cases
 Day 6: information cards (reviewer, date, version, scope: demo values) sent only by doctor, cards-shown history, mock pharmacy request, prescription check and delivery status, activity log, privacy and data-deletion request, safety tests, About and Roadmap page (problem, differentiators, users, business models, market validation, architecture, roadmap, risks, success metrics, team, open questions, disclaimer)
 Rules: made-up data; label simulations; AI never diagnoses, prescribes or advises patients
+Note: Hindi and Odia UI text should be reviewed by a native speaker.

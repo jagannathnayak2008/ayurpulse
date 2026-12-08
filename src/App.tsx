@@ -6,6 +6,7 @@ import { CaseSavedScreen } from './features/intake/CaseSavedScreen'
 import { PatientFormScreen } from './features/intake/PatientFormScreen'
 import { LandingScreen } from './features/landing/LandingScreen'
 import { MyRecordsScreen } from './features/records/MyRecordsScreen'
+import { LanguageProvider } from './i18n/useTranslation'
 import { ensurePatientSessionAndSaveCase } from './services/caseService'
 import { IntakeCase, NewCaseInput, ScreenId, WarningKey } from './types/case'
 
@@ -14,9 +15,7 @@ export function App() {
   const [lastSavedCase, setLastSavedCase] = useState<IntakeCase | null>(null)
   const [urgentWarnings, setUrgentWarnings] = useState<WarningKey[]>([])
   const [urgentTerms, setUrgentTerms] = useState<string[]>([])
-  const [escalationMessage, setEscalationMessage] = useState<string | null>(
-    null
-  )
+  const [isOutOfScopeEscalation, setIsOutOfScopeEscalation] = useState(false)
   const [urgentCaseSaved, setUrgentCaseSaved] = useState(false)
 
   const handleNavigate = (nextScreen: ScreenId) => {
@@ -30,7 +29,7 @@ export function App() {
     if (created.isUrgent) {
       setUrgentWarnings(created.warnings)
       setUrgentTerms([])
-      setEscalationMessage(null)
+      setIsOutOfScopeEscalation(false)
       setUrgentCaseSaved(true)
       setScreen('urgent')
     } else {
@@ -43,61 +42,63 @@ export function App() {
   const handleOpenUrgent = (warnings: WarningKey[], caseSaved: boolean) => {
     setUrgentWarnings(warnings)
     setUrgentTerms([])
-    setEscalationMessage(null)
+    setIsOutOfScopeEscalation(false)
     setUrgentCaseSaved(caseSaved)
     setScreen('urgent')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleEscalateEmergencyText = (terms: string[], message: string) => {
+  const handleEscalateEmergencyText = (terms: string[]) => {
     setUrgentWarnings([])
     setUrgentTerms(terms)
-    setEscalationMessage(message)
+    setIsOutOfScopeEscalation(true)
     setUrgentCaseSaved(false)
     setScreen('urgent')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
-    <Layout currentScreen={screen} onNavigate={handleNavigate}>
-      {screen === 'landing' && (
-        <LandingScreen onNavigate={handleNavigate} />
-      )}
+    <LanguageProvider>
+      <Layout currentScreen={screen} onNavigate={handleNavigate}>
+        {screen === 'landing' && (
+          <LandingScreen onNavigate={handleNavigate} />
+        )}
 
-      {screen === 'form' && (
-        <PatientFormScreen
-          onSubmitCase={handleSubmitCase}
-          onOpenUrgent={handleOpenUrgent}
-          onEscalateEmergencyText={handleEscalateEmergencyText}
-        />
-      )}
+        {screen === 'form' && (
+          <PatientFormScreen
+            onSubmitCase={handleSubmitCase}
+            onOpenUrgent={handleOpenUrgent}
+            onEscalateEmergencyText={handleEscalateEmergencyText}
+          />
+        )}
 
-      {screen === 'urgent' && (
-        <UrgentHelpScreen
-          warnings={urgentWarnings}
-          emergencyTerms={urgentTerms}
-          escalationMessage={escalationMessage}
-          caseSaved={urgentCaseSaved}
-          onBack={() => handleNavigate('form')}
-          onOpenDoctor={() => handleNavigate('doctor')}
-        />
-      )}
+        {screen === 'urgent' && (
+          <UrgentHelpScreen
+            warnings={urgentWarnings}
+            emergencyTerms={urgentTerms}
+            isOutOfScopeEscalation={isOutOfScopeEscalation}
+            caseSaved={urgentCaseSaved}
+            onBack={() => handleNavigate('form')}
+            onOpenDoctor={() => handleNavigate('doctor')}
+          />
+        )}
 
-      {screen === 'saved' && (
-        <CaseSavedScreen
-          savedCase={lastSavedCase}
-          onNavigate={handleNavigate}
-        />
-      )}
+        {screen === 'saved' && (
+          <CaseSavedScreen
+            savedCase={lastSavedCase}
+            onNavigate={handleNavigate}
+          />
+        )}
 
-      {screen === 'records' && (
-        <MyRecordsScreen onNavigate={handleNavigate} />
-      )}
+        {screen === 'records' && (
+          <MyRecordsScreen onNavigate={handleNavigate} />
+        )}
 
-      {screen === 'doctor' && (
-        <DoctorDashboardScreen onNavigate={handleNavigate} />
-      )}
-    </Layout>
+        {screen === 'doctor' && (
+          <DoctorDashboardScreen onNavigate={handleNavigate} />
+        )}
+      </Layout>
+    </LanguageProvider>
   )
 }
 

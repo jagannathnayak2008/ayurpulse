@@ -1,14 +1,18 @@
 import { ReactNode } from 'react'
-import { IntakeCase, WARNING_OPTIONS } from '../types/case'
+import { TranslationKey } from '../i18n/en'
+import { useTranslation } from '../i18n/useTranslation'
+import { IntakeCase, WarningKey } from '../types/case'
 
 interface CaseDetailsCardProps {
   intakeCase: IntakeCase
   children?: ReactNode
 }
 
-const WARNING_LABEL_MAP = Object.fromEntries(
-  WARNING_OPTIONS.map((option) => [option.key, option.label])
-)
+const WARNING_KEY_MAP: Record<WarningKey, TranslationKey> = {
+  chestPain: 'warnings.chestPain',
+  severeBreathing: 'warnings.severeBreathing',
+  fainting: 'warnings.fainting',
+}
 
 export function formatTimestamp(isoString: string): string {
   const date = new Date(isoString)
@@ -23,6 +27,8 @@ export function CaseDetailsCard({
   intakeCase,
   children,
 }: CaseDetailsCardProps) {
+  const { t } = useTranslation()
+
   return (
     <article
       className={`case-card stack-md${intakeCase.isUrgent ? ' is-urgent' : ''}`}
@@ -31,36 +37,46 @@ export function CaseDetailsCard({
         <div className="stack-sm">
           <h3 className="section-title">{intakeCase.patientName}</h3>
           <div className="case-meta">
-            <span>Age: {intakeCase.age}</span>
-            <span>Duration: {intakeCase.duration}</span>
-            <span>Saved: {formatTimestamp(intakeCase.createdAt)}</span>
+            <span>
+              {t('card.age')} {intakeCase.age}
+            </span>
+            <span>
+              {t('card.duration')} {intakeCase.duration}
+            </span>
+            <span>
+              {t('card.saved')} {formatTimestamp(intakeCase.createdAt)}
+            </span>
           </div>
         </div>
 
         {intakeCase.isUrgent ? (
-          <span className="badge badge-emergency">Urgent warning</span>
+          <span className="badge badge-emergency">{t('card.urgentBadge')}</span>
         ) : (
-          <span className="badge badge-green">No warning ticked</span>
+          <span className="badge badge-green">{t('card.noWarningBadge')}</span>
         )}
       </div>
 
       {intakeCase.warnings.length > 0 && (
         <div className="emergency-box">
-          <strong>Emergency warnings ticked:</strong>{' '}
+          <strong>{t('card.warningsTicked')}</strong>{' '}
           {intakeCase.warnings
-            .map((key) => WARNING_LABEL_MAP[key] ?? key)
+            .map((key) =>
+              WARNING_KEY_MAP[key] ? t(WARNING_KEY_MAP[key]) : key
+            )
             .join(', ')}
         </div>
       )}
 
       <div>
-        <strong>Reported problem:</strong>
-        <p style={{ margin: '0.25rem 0 0' }}>{intakeCase.problem}</p>
+        <strong>{t('card.reportedProblem')}</strong>
+        <p style={{ margin: '0.25rem 0 0', whiteSpace: 'pre-line' }}>
+          {intakeCase.problem}
+        </p>
       </div>
 
       {intakeCase.replies.length > 0 && (
         <div className="stack-sm">
-          <strong>Replies</strong>
+          <strong>{t('card.repliesTitle')}</strong>
           <div className="reply-list">
             {intakeCase.replies.map((reply) => (
               <div key={reply.id} className="reply-item">

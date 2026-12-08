@@ -1,4 +1,6 @@
 import { ReactNode } from 'react'
+import { TranslationKey } from '../i18n/en'
+import { APP_LANGUAGES, useTranslation } from '../i18n/useTranslation'
 import { ScreenId } from '../types/case'
 
 interface LayoutProps {
@@ -7,14 +9,16 @@ interface LayoutProps {
   children: ReactNode
 }
 
-const NAV_ITEMS: readonly { id: ScreenId; label: string }[] = [
-  { id: 'landing', label: 'Landing' },
-  { id: 'form', label: 'Patient Form' },
-  { id: 'records', label: 'My Records' },
-  { id: 'doctor', label: 'Doctor Dashboard' },
+const NAV_ITEMS: readonly { id: ScreenId; labelKey: TranslationKey }[] = [
+  { id: 'landing', labelKey: 'nav.landing' },
+  { id: 'form', labelKey: 'nav.form' },
+  { id: 'records', labelKey: 'nav.records' },
+  { id: 'doctor', labelKey: 'nav.doctor' },
 ]
 
 export function Layout({ currentScreen, onNavigate, children }: LayoutProps) {
+  const { language, setLanguage, t } = useTranslation()
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -30,39 +34,58 @@ export function Layout({ currentScreen, onNavigate, children }: LayoutProps) {
               </span>
               <span className="brand-title">AyurPulse</span>
             </button>
-            <span className="brand-tag">Practice demo</span>
+            <span className="brand-tag">{t('app.badge')}</span>
           </div>
 
-          <nav className="nav-bar" aria-label="Primary navigation">
-            {NAV_ITEMS.map((item) => {
-              const isActive = currentScreen === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`nav-btn${isActive ? ' is-active' : ''}`}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => onNavigate(item.id)}
-                >
-                  {item.label}
-                </button>
-              )
-            })}
-          </nav>
+          <div className="header-controls">
+            <nav className="nav-bar" aria-label="Primary navigation">
+              {NAV_ITEMS.map((item) => {
+                const isActive = currentScreen === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`nav-btn${isActive ? ' is-active' : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => onNavigate(item.id)}
+                  >
+                    {t(item.labelKey)}
+                  </button>
+                )
+              })}
+            </nav>
+
+            <div
+              className="lang-switcher"
+              role="group"
+              aria-label={t('app.languageLabel')}
+            >
+              {APP_LANGUAGES.map((item) => {
+                const isActive = language === item.code
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    className={`lang-btn${isActive ? ' is-active' : ''}`}
+                    aria-pressed={isActive}
+                    onClick={() => setLanguage(item.code)}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         </div>
       </header>
 
       <div className="demo-strip" role="note">
-        Simulation prototype: use made-up data only. No diagnosis or medicine
-        suggestions are provided.
+        {t('app.demoBanner')}
       </div>
 
       <main className="main-content">{children}</main>
 
-      <footer className="app-footer">
-        AyurPulse Prototype &bull; Made-up demo data only &bull; Not for real
-        clinical decisions
-      </footer>
+      <footer className="app-footer">{t('app.footer')}</footer>
     </div>
   )
 }
