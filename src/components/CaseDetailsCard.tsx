@@ -5,6 +5,7 @@ import { IntakeCase, WarningKey } from '../types/case'
 
 interface CaseDetailsCardProps {
   intakeCase: IntakeCase
+  headerBadge?: ReactNode
   children?: ReactNode
 }
 
@@ -25,6 +26,7 @@ export function formatTimestamp(isoString: string): string {
 
 export function CaseDetailsCard({
   intakeCase,
+  headerBadge,
   children,
 }: CaseDetailsCardProps) {
   const { t } = useTranslation()
@@ -49,11 +51,18 @@ export function CaseDetailsCard({
           </div>
         </div>
 
-        {intakeCase.isUrgent ? (
-          <span className="badge badge-emergency">{t('card.urgentBadge')}</span>
-        ) : (
-          <span className="badge badge-green">{t('card.noWarningBadge')}</span>
-        )}
+        <div className="btn-row">
+          {headerBadge}
+          {intakeCase.isUrgent ? (
+            <span className="badge badge-emergency">
+              {t('card.urgentBadge')}
+            </span>
+          ) : (
+            <span className="badge badge-green">
+              {t('card.noWarningBadge')}
+            </span>
+          )}
+        </div>
       </div>
 
       {intakeCase.warnings.length > 0 && (

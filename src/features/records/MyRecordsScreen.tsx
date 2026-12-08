@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CaseDetailsCard } from '../../components/CaseDetailsCard'
+import { PrakritiSummaryCard } from '../../components/PrakritiSummaryCard'
 import { useTranslation } from '../../i18n/useTranslation'
-import { getMyPatientCases } from '../../services/caseService'
-import { IntakeCase, ScreenId } from '../../types/case'
+import {
+  getMyLatestPrakritiResult,
+  getMyPatientCases,
+} from '../../services/caseService'
+import { IntakeCase, PrakritiResult, ScreenId } from '../../types/case'
 
 interface MyRecordsScreenProps {
   onNavigate: (screen: ScreenId) => void
@@ -15,20 +19,46 @@ export function MyRecordsScreen({ onNavigate }: MyRecordsScreenProps) {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const [latestPrakriti, setLatestPrakriti] = useState<PrakritiResult | null>(
+    null
+  )
+  const [isLoadingPrakriti, setIsLoadingPrakriti] = useState(true)
+  const [prakritiError, setPrakritiError] = useState<string | null>(null)
+
   const loadRecords = useCallback(async () => {
     setIsLoading(true)
+    setIsLoadingPrakriti(true)
     setError(null)
-    try {
-      const result = await getMyPatientCases()
-      setSignedIn(result.signedIn)
-      setCases(result.cases)
-    } catch (err) {
+    setPrakritiError(null)
+
+    const [casesResult, prakritiResult] = await Promise.allSettled([
+      getMyPatientCases(),
+      getMyLatestPrakritiResult(),
+    ])
+
+    if (casesResult.status === 'fulfilled') {
+      setSignedIn(casesResult.value.signedIn)
+      setCases(casesResult.value.cases)
+    } else {
       setError(
-        err instanceof Error ? err.message : 'Failed to load your records.'
+        casesResult.reason instanceof Error
+          ? casesResult.reason.message
+          : 'Failed to load your records.'
       )
-    } finally {
-      setIsLoading(false)
     }
+
+    if (prakritiResult.status === 'fulfilled') {
+      setLatestPrakriti(prakritiResult.value)
+    } else {
+      setPrakritiError(
+        prakritiResult.reason instanceof Error
+          ? prakritiResult.reason.message
+          : 'Failed to load your Prakriti result.'
+      )
+    }
+
+    setIsLoading(false)
+    setIsLoadingPrakriti(false)
   }, [])
 
   useEffect(() => {
@@ -47,10 +77,12 @@ export function MyRecordsScreen({ onNavigate }: MyRecordsScreenProps) {
           <button
             type="button"
             className="btn btn-secondary"
-            disabled={isLoading}
+            disabled={isLoading || isLoadingPrakriti}
             onClick={() => void loadRecords()}
           >
-            {isLoading ? t('common.refreshing') : t('common.refresh')}
+            {isLoading || isLoadingPrakriti
+              ? t('common.refreshing')
+              : t('common.refresh')}
           </button>
           <button
             type="button"
@@ -65,6 +97,47 @@ export function MyRecordsScreen({ onNavigate }: MyRecordsScreenProps) {
       <div className="notice-box" role="note">
         {t('common.safetyNotice')}
       </div>
+
+      <section className="card stack-md">
+        <div className="case-header">
+          <h2 className="section-title">{t('records.prakritiTitle')}</h2>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => onNavigate('prakriti')}
+          >
+            {latestPrakriti
+              ? t('records.prakritiRetakeBtn')
+              : t('records.prakritiTakeBtn')}
+          </button>
+        </div>
+
+        {isLoadingPrakriti && (
+          <p className="muted-text" role="status">
+            {t('records.prakritiLoading')}
+          </p>
+        )}
+
+        {prakritiError && (
+          <div className="notice-box" role="alert">
+            {prakritiError}
+          </div>
+        )}
+
+        {!isLoadingPrakriti && !prakritiError && !latestPrakriti && (
+          <p className="page-subtitle">{t('records.prakritiEmpty')}</p>
+        )}
+
+        {!isLoadingPrakriti && !prakritiError && latestPrakriti && (
+          <PrakritiSummaryCard
+            vata={latestPrakriti.vata}
+            pitta={latestPrakriti.pitta}
+            kapha={latestPrakriti.kapha}
+            dominant={latestPrakriti.dominant}
+            createdAt={latestPrakriti.createdAt}
+          />
+        )}
+      </section>
 
       {isLoading && (
         <div className="card" role="status">

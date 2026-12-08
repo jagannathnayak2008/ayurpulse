@@ -12,6 +12,7 @@ export const hi: Partial<Record<TranslationKey, string>> = {
   'nav.form': 'मरीज़ फ़ॉर्म',
   'nav.records': 'मेरे रिकॉर्ड',
   'nav.doctor': 'डॉक्टर डैशबोर्ड',
+  'nav.prakriti': 'प्रकृति क्विज़',
 
   'common.safetyNotice':
     'किसी चेतावनी पर टिक न लगाने का मतलब यह नहीं है कि आप सुरक्षित हैं। चिंता होने पर डॉक्टर से मिलें।',
@@ -213,4 +214,93 @@ export const hi: Partial<Record<TranslationKey, string>> = {
   'doctor.errReplyEmpty': 'भेजने से पहले कृपया जवाब लिखें।',
   'doctor.sendReplyBtn': 'डेमो जवाब भेजें',
   'doctor.sendingReplyBtn': 'भेजा जा रहा है...',
+  'doctor.prakritiBadge': 'प्रकृति: {dominant} ({vata}/{pitta}/{kapha}%)',
+
+  'records.prakritiTitle': 'नवीनतम प्रकृति परिणाम',
+  'records.prakritiLoading': 'आपका नवीनतम प्रकृति परिणाम लोड हो रहा है...',
+  'records.prakritiEmpty': 'आपने अभी तक प्रकृति क्विज़ पूरा नहीं किया है।',
+  'records.prakritiTakeBtn': 'प्रकृति क्विज़ लें',
+  'records.prakritiRetakeBtn': 'दोबारा क्विज़ लें',
+
+  'prakriti.title': 'प्रकृति क्विज़',
+  'prakriti.subtitle':
+    'अपनी सामान्य और लंबे समय से चली आ रही प्रवृत्तियों के बारे में 10 सरल प्रश्नों के उत्तर दें।',
+  'prakriti.disclaimer':
+    'केवल शैक्षिक जानकारी के लिए। यह कोई चिकित्सीय निदान या उपचार की सलाह नहीं है।',
+  'prakriti.progress': 'प्रश्न {current} / {total}',
+  'prakriti.back': 'पीछे',
+  'prakriti.next': 'आगे',
+  'prakriti.finish': 'परिणाम देखें',
+  'prakriti.selectPrompt': 'आगे बढ़ने से पहले कृपया एक विकल्प चुनें।',
+  'prakriti.resultTitle': 'आपका प्रकृति सारांश',
+  'prakriti.dominantLabel': 'प्रमुख प्रवृत्ति:',
+  'prakriti.saving': 'आपका परिणाम सहेजा जा रहा है...',
+  'prakriti.savedNote': 'परिणाम आपके रिकॉर्ड में सहेजा गया।',
+  'prakriti.saveError': 'परिणाम सहेजा नहीं जा सका: {error}',
+  'prakriti.retakeBtn': 'दोबारा क्विज़ लें',
+  'prakriti.viewRecordsBtn': 'मेरे रिकॉर्ड देखें',
+
+  'prakriti.dosha.Vata': 'वात',
+  'prakriti.dosha.Pitta': 'पित्त',
+  'prakriti.dosha.Kapha': 'कफ',
+  'prakriti.dosha.Mixed': 'मिश्रित',
+
+  'prakriti.desc.Vata':
+    'वात प्रवृत्ति को आमतौर पर हल्की, तेज़ और ऊर्जा, भूख व दिनचर्या में बदलती रहने वाली माना जाता है।',
+  'prakriti.desc.Pitta':
+    'पित्त प्रवृत्ति को आमतौर पर गर्म, तीक्ष्ण, केंद्रित और नियमित भूख व उत्साह वाली माना जाता है।',
+  'prakriti.desc.Kapha':
+    'कफ प्रवृत्ति को आमतौर पर शांत, स्थिर, संतुलित और टिकाऊ ऊर्जा वाली माना जाता है।',
+  'prakriti.desc.Mixed':
+    'आपके उत्तर एक से अधिक प्रवृत्तियों में लगभग संतुलित हैं, जो बहुत सामान्य है।',
+
+  'prakriti.q1.prompt': '1. आपकी प्राकृतिक शारीरिक बनावट कैसी है?',
+  'prakriti.q1.vata': 'पतला या हल्का शरीर, वजन बढ़ना मुश्किल',
+  'prakriti.q1.pitta': 'मध्यम, चुस्त या संतुलित शरीर',
+  'prakriti.q1.kapha': 'चौड़ा या मज़बूत शरीर, वजन आसानी से बढ़ता है',
+
+  'prakriti.q2.prompt': '2. आपकी सामान्य भूख कैसी रहती है?',
+  'prakriti.q2.vata': 'अनियमित—कभी तेज़ भूख, कभी खाना याद नहीं रहता',
+  'prakriti.q2.pitta': 'तेज़ और नियमित—भोजन देर होने पर चिड़चिड़ाहट होती है',
+  'prakriti.q2.kapha': 'संतुलित और हल्की—आसानी से एक समय का भोजन टाल सकते हैं',
+
+  'prakriti.q3.prompt': '3. आपकी नींद आमतौर पर कैसी रहती है?',
+  'prakriti.q3.vata': 'हल्की नींद, जल्दी खुल जाती है या मन सक्रिय रहता है',
+  'prakriti.q3.pitta': 'मध्यम और अच्छी नींद, पर रात में गर्मी लग सकती है',
+  'prakriti.q3.kapha': 'गहरी और लंबी नींद, देर तक सोना अच्छा लगता है',
+
+  'prakriti.q4.prompt': '4. तनाव में आपकी सामान्य प्रतिक्रिया क्या होती है?',
+  'prakriti.q4.vata': 'जल्दी चिंता, बेचैनी या घबराहट महसूस होती है',
+  'prakriti.q4.pitta': 'अधीरता, झुंझलाहट या तेज़ प्रतिक्रिया आती है',
+  'prakriti.q4.kapha': 'शांत और चुप रहते हैं, टकराव से बचना पसंद करते हैं',
+
+  'prakriti.q5.prompt': '5. आपकी त्वचा आमतौर पर कैसी रहती है?',
+  'prakriti.q5.vata': 'रूखी, खुरदरी या छूने में ठंडी',
+  'prakriti.q5.pitta': 'गर्म, संवेदनशील या जल्दी लाल होने वाली',
+  'prakriti.q5.kapha': 'मुलायम, चिकनी और स्वाभाविक रूप से नमी युक्त',
+
+  'prakriti.q6.prompt': '6. आपकी दैनिक ऊर्जा कैसी रहती है?',
+  'prakriti.q6.vata': 'तेज़ शुरुआत, पर जल्दी थकान महसूस होती है',
+  'prakriti.q6.pitta': 'केंद्रित, लक्ष्य-उन्मुख और सक्रिय',
+  'prakriti.q6.kapha': 'शुरुआत धीमी, पर लंबे समय तक टिकने वाली ऊर्जा',
+
+  'prakriti.q7.prompt': '7. कौन-सा मौसम आपको सबसे अधिक असहज लगता है?',
+  'prakriti.q7.vata': 'ठंडा, सूखा और तेज़ हवा वाला मौसम',
+  'prakriti.q7.pitta': 'गर्म और उमस भरा मौसम',
+  'prakriti.q7.kapha': 'ठंडा, नमी भरा और बादलों वाला मौसम',
+
+  'prakriti.q8.prompt': '8. अधिकतर समय आपका पाचन कैसा रहता है?',
+  'prakriti.q8.vata': 'बदलता रहता है—गैस या अनियमितता जल्दी होती है',
+  'prakriti.q8.pitta': 'तेज़ और मज़बूत—गर्मी या खट्टापन महसूस हो सकता है',
+  'prakriti.q8.kapha': 'धीमा और स्थिर—भारी भोजन के बाद आलस्य या भारीपन लगता है',
+
+  'prakriti.q9.prompt': '9. आपके बोलने और चलने का अंदाज़ कैसा है?',
+  'prakriti.q9.vata': 'तेज़, बातूनी और चुस्त',
+  'prakriti.q9.pitta': 'स्पष्ट, सीधा और निर्णायक',
+  'prakriti.q9.kapha': 'शांत, सधा हुआ और सहज',
+
+  'prakriti.q10.prompt': '10. आप नई बातें कैसे याद रखते हैं?',
+  'prakriti.q10.vata': 'जल्दी सीखते हैं, लेकिन जल्दी भूल भी जाते हैं',
+  'prakriti.q10.pitta': 'विवरण और क्रम साफ़-साफ़ याद रहते हैं',
+  'prakriti.q10.kapha': 'आराम से सीखते हैं और लंबे समय तक याद रखते हैं',
 }

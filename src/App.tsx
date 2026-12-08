@@ -5,6 +5,7 @@ import { UrgentHelpScreen } from './features/emergency/UrgentHelpScreen'
 import { CaseSavedScreen } from './features/intake/CaseSavedScreen'
 import { PatientFormScreen } from './features/intake/PatientFormScreen'
 import { LandingScreen } from './features/landing/LandingScreen'
+import { PrakritiQuizScreen } from './features/prakriti/PrakritiQuizScreen'
 import { MyRecordsScreen } from './features/records/MyRecordsScreen'
 import { LanguageProvider } from './i18n/useTranslation'
 import { ensurePatientSessionAndSaveCase } from './services/caseService'
@@ -88,6 +89,10 @@ export function App() {
             savedCase={lastSavedCase}
             onNavigate={handleNavigate}
           />
+        )}
+
+        {screen === 'prakriti' && (
+          <PrakritiQuizScreen onNavigate={handleNavigate} />
         )}
 
         {screen === 'records' && (

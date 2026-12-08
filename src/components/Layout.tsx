@@ -12,6 +12,7 @@ interface LayoutProps {
 const NAV_ITEMS: readonly { id: ScreenId; labelKey: TranslationKey }[] = [
   { id: 'landing', labelKey: 'nav.landing' },
   { id: 'form', labelKey: 'nav.form' },
+  { id: 'prakriti', labelKey: 'nav.prakriti' },
   { id: 'records', labelKey: 'nav.records' },
   { id: 'doctor', labelKey: 'nav.doctor' },
 ]

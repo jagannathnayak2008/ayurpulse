@@ -1,9 +1,11 @@
 import type { User } from '@supabase/supabase-js'
 import {
   DoctorReply,
+  DominantDosha,
   DurationUnit,
   IntakeCase,
   NewCaseInput,
+  PrakritiResult,
   WarningKey,
 } from '../types/case'
 import { supabase } from './supabaseClient'
@@ -59,6 +61,7 @@ function mapCaseRow(row: CaseRow, replyRows: ReplyRow[]): IntakeCase {
 
   return {
     id: String(row.id),
+    userId: typeof row.user_id === 'string' ? row.user_id : undefined,
     patientName: row.patient_name,
     age: String(row.age),
     problem: row.problem,
@@ -456,4 +459,141 @@ export async function generateFollowUpQuestions(
       clearTimeout(timeoutId)
     }
   }
+}
+
+interface PrakritiRow {
+  id: string
+  user_id: string
+  vata: number
+  pitta: number
+  kapha: number
+  dominant: DominantDosha
+  created_at: string
+}
+
+function mapPrakritiRow(row: PrakritiRow): PrakritiResult {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    vata: Number(row.vata),
+    pitta: Number(row.pitta),
+    kapha: Number(row.kapha),
+    dominant: row.dominant,
+    createdAt: row.created_at ?? '',
+  }
+}
+
+/**
+ * Ensures there is an active session (signing in anonymously if none exists)
+ * and saves a Prakriti quiz result into `prakriti_results`.
+ */
+export async function savePrakritiResult(scores: {
+  vata: number
+  pitta: number
+  kapha: number
+  dominant: DominantDosha
+}): Promise<PrakritiResult> {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession()
+  if (sessionError) {
+    throw new Error(
+      getErrorMessage(sessionError, 'Could not check your session.')
+    )
+  }
+
+  if (!sessionData.session) {
+    const { data: anonData, error: anonError } =
+      await supabase.auth.signInAnonymously()
+    if (anonError || !anonData.session) {
+      throw new Error(
+        getErrorMessage(anonError, 'Could not start an anonymous session.')
+      )
+    }
+  }
+
+  const { data, error } = await supabase
+    .from('prakriti_results')
+    .insert({
+      vata: scores.vata,
+      pitta: scores.pitta,
+      kapha: scores.kapha,
+      dominant: scores.dominant,
+    })
+    .select('*')
+    .single()
+
+  if (error || !data) {
+    throw new Error(
+      getErrorMessage(error, 'Failed to save your Prakriti result.')
+    )
+  }
+
+  return mapPrakritiRow(data as PrakritiRow)
+}
+
+/**
+ * Fetches the signed-in patient's latest Prakriti quiz result.
+ */
+export async function getMyLatestPrakritiResult(): Promise<PrakritiResult | null> {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession()
+  if (sessionError) {
+    throw new Error(
+      getErrorMessage(sessionError, 'Could not check your session.')
+    )
+  }
+
+  const session = sessionData.session
+  if (!session) {
+    return null
+  }
+
+  const { data, error } = await supabase
+    .from('prakriti_results')
+    .select('*')
+    .eq('user_id', session.user.id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (error) {
+    throw new Error(
+      getErrorMessage(error, 'Failed to load your Prakriti result.')
+    )
+  }
+
+  return data ? mapPrakritiRow(data as PrakritiRow) : null
+}
+
+/**
+ * Fetches the latest Prakriti result per user ID for verified doctors.
+ */
+export async function getLatestPrakritiByUserIds(
+  userIds: string[]
+): Promise<Record<string, PrakritiResult>> {
+  const uniqueIds = Array.from(new Set(userIds.filter(Boolean)))
+  if (uniqueIds.length === 0) {
+    return {}
+  }
+
+  const { data, error } = await supabase
+    .from('prakriti_results')
+    .select('*')
+    .in('user_id', uniqueIds)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    throw new Error(
+      getErrorMessage(error, 'Failed to load patient Prakriti results.')
+    )
+  }
+
+  const latestByUser: Record<string, PrakritiResult> = {}
+  for (const row of (data ?? []) as PrakritiRow[]) {
+    const mapped = mapPrakritiRow(row)
+    if (!latestByUser[mapped.userId]) {
+      latestByUser[mapped.userId] = mapped
+    }
+  }
+  return latestByUser
 }

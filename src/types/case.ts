@@ -5,6 +5,20 @@ export type ScreenId =
   | 'saved'
   | 'records'
   | 'doctor'
+  | 'prakriti'
+
+export type DoshaType = 'Vata' | 'Pitta' | 'Kapha'
+export type DominantDosha = DoshaType | 'Mixed'
+
+export interface PrakritiResult {
+  id: string
+  userId: string
+  vata: number
+  pitta: number
+  kapha: number
+  dominant: DominantDosha
+  createdAt: string
+}
 
 export type WarningKey = 'chestPain' | 'severeBreathing' | 'fainting'
 
@@ -40,6 +54,7 @@ export interface DoctorReply {
 
 export interface IntakeCase {
   id: string
+  userId?: string
   patientName: string
   age: string
   problem: string

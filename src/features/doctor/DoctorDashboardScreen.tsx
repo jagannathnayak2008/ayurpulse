@@ -8,16 +8,30 @@ import {
   useState,
 } from 'react'
 import { CaseDetailsCard } from '../../components/CaseDetailsCard'
+import { TranslationKey } from '../../i18n/en'
 import { useTranslation } from '../../i18n/useTranslation'
 import {
   checkCurrentDoctorSession,
   getAllCasesForDoctor,
+  getLatestPrakritiByUserIds,
   insertDoctorReply,
   signInDoctorWithPassword,
   signOutDoctor,
   summarizeCaseWithAI,
 } from '../../services/caseService'
-import { IntakeCase, ScreenId } from '../../types/case'
+import {
+  DominantDosha,
+  IntakeCase,
+  PrakritiResult,
+  ScreenId,
+} from '../../types/case'
+
+const DOMINANT_KEY_MAP: Record<DominantDosha, TranslationKey> = {
+  Vata: 'prakriti.dosha.Vata',
+  Pitta: 'prakriti.dosha.Pitta',
+  Kapha: 'prakriti.dosha.Kapha',
+  Mixed: 'prakriti.dosha.Mixed',
+}
 
 interface DoctorDashboardScreenProps {
   onNavigate: (screen: ScreenId) => void
@@ -95,6 +109,9 @@ export function DoctorDashboardScreen({
   const [isSigningOut, setIsSigningOut] = useState(false)
 
   const [cases, setCases] = useState<IntakeCase[]>([])
+  const [prakritiByUserId, setPrakritiByUserId] = useState<
+    Record<string, PrakritiResult>
+  >({})
   const [isLoadingCases, setIsLoadingCases] = useState(false)
   const [casesError, setCasesError] = useState<string | null>(null)
 
@@ -113,6 +130,15 @@ export function DoctorDashboardScreen({
     try {
       const allCases = await getAllCasesForDoctor()
       setCases(allCases)
+      const userIds = allCases
+        .map((c) => c.userId)
+        .filter((id): id is string => Boolean(id))
+      try {
+        const prakritiMap = await getLatestPrakritiByUserIds(userIds)
+        setPrakritiByUserId(prakritiMap)
+      } catch {
+        setPrakritiByUserId({})
+      }
     } catch (err) {
       setCasesError(
         err instanceof Error ? err.message : 'Failed to load patient cases.'
@@ -197,6 +223,7 @@ export function DoctorDashboardScreen({
       await signOutDoctor()
       setDoctorUser(null)
       setCases([])
+      setPrakritiByUserId({})
       setCasesError(null)
       setSummaries({})
       setSummaryErrors({})
@@ -459,8 +486,25 @@ export function DoctorDashboardScreen({
             const summary = summaries[item.id]
             const summaryError = summaryErrors[item.id]
             const isSummarizing = summarizingCaseId === item.id
+            const patientPrakriti = item.userId
+              ? prakritiByUserId[item.userId]
+              : undefined
+            const prakritiBadge = patientPrakriti ? (
+              <span className="badge badge-green">
+                {t('doctor.prakritiBadge', {
+                  dominant: t(DOMINANT_KEY_MAP[patientPrakriti.dominant]),
+                  vata: patientPrakriti.vata,
+                  pitta: patientPrakriti.pitta,
+                  kapha: patientPrakriti.kapha,
+                })}
+              </span>
+            ) : undefined
             return (
-              <CaseDetailsCard key={item.id} intakeCase={item}>
+              <CaseDetailsCard
+                key={item.id}
+                intakeCase={item}
+                headerBadge={prakritiBadge}
+              >
                 <div className="stack-sm">
                   <div className="btn-row">
                     <button

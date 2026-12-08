@@ -10,6 +10,7 @@ export const en = {
   'nav.form': 'Patient Form',
   'nav.records': 'My Records',
   'nav.doctor': 'Doctor Dashboard',
+  'nav.prakriti': 'Prakriti Quiz',
 
   'common.safetyNotice':
     'Not ticking a warning does not mean you are safe. If worried, see a doctor.',
@@ -210,6 +211,95 @@ export const en = {
   'doctor.errReplyEmpty': 'Please write a reply before sending.',
   'doctor.sendReplyBtn': 'Send Demo Reply',
   'doctor.sendingReplyBtn': 'Sending...',
+  'doctor.prakritiBadge': 'Prakriti: {dominant} ({vata}/{pitta}/{kapha}%)',
+
+  'records.prakritiTitle': 'Latest Prakriti Result',
+  'records.prakritiLoading': 'Loading your latest Prakriti result...',
+  'records.prakritiEmpty': 'You have not completed the Prakriti Quiz yet.',
+  'records.prakritiTakeBtn': 'Take Prakriti Quiz',
+  'records.prakritiRetakeBtn': 'Retake Quiz',
+
+  'prakriti.title': 'Prakriti Quiz',
+  'prakriti.subtitle':
+    'Answer 10 short questions about your usual lifelong tendencies.',
+  'prakriti.disclaimer':
+    'Educational only. This is not a medical diagnosis or treatment advice.',
+  'prakriti.progress': 'Question {current} of {total}',
+  'prakriti.back': 'Back',
+  'prakriti.next': 'Next',
+  'prakriti.finish': 'See Result',
+  'prakriti.selectPrompt': 'Please choose an option before continuing.',
+  'prakriti.resultTitle': 'Your Prakriti Summary',
+  'prakriti.dominantLabel': 'Dominant pattern:',
+  'prakriti.saving': 'Saving your result...',
+  'prakriti.savedNote': 'Result saved to your records.',
+  'prakriti.saveError': 'Could not save result: {error}',
+  'prakriti.retakeBtn': 'Retake quiz',
+  'prakriti.viewRecordsBtn': 'View My Records',
+
+  'prakriti.dosha.Vata': 'Vata',
+  'prakriti.dosha.Pitta': 'Pitta',
+  'prakriti.dosha.Kapha': 'Kapha',
+  'prakriti.dosha.Mixed': 'Mixed',
+
+  'prakriti.desc.Vata':
+    'Vata patterns are typically described as light, quick, and variable in energy, appetite, and daily rhythm.',
+  'prakriti.desc.Pitta':
+    'Pitta patterns are typically described as warm, sharp, focused, and steady in appetite and drive.',
+  'prakriti.desc.Kapha':
+    'Kapha patterns are typically described as calm, grounded, steady, and enduring in energy and routine.',
+  'prakriti.desc.Mixed':
+    'Your answers are closely balanced across more than one pattern, which is very common.',
+
+  'prakriti.q1.prompt': '1. How would you describe your natural body frame?',
+  'prakriti.q1.vata': 'Slim or light build, finds it hard to gain weight',
+  'prakriti.q1.pitta': 'Medium, athletic or balanced build',
+  'prakriti.q1.kapha': 'Broad or solid build, gains weight easily',
+
+  'prakriti.q2.prompt': '2. What is your usual appetite like?',
+  'prakriti.q2.vata': 'Irregular—sometimes hungry, sometimes forget to eat',
+  'prakriti.q2.pitta': 'Strong and sharp—get irritable if meals are delayed',
+  'prakriti.q2.kapha': 'Steady and mild—can comfortably skip a meal',
+
+  'prakriti.q3.prompt': '3. How do you usually sleep?',
+  'prakriti.q3.vata': 'Light sleep, wake up easily or mind stays active',
+  'prakriti.q3.pitta': 'Moderate and sound, though can feel warm at night',
+  'prakriti.q3.kapha': 'Deep and long, enjoy sleeping in',
+
+  'prakriti.q4.prompt': '4. How do you usually react under stress?',
+  'prakriti.q4.vata': 'Feel worried, restless, or overwhelmed quickly',
+  'prakriti.q4.pitta': 'Become impatient, frustrated, or intense',
+  'prakriti.q4.kapha': 'Stay calm and withdrawn, prefer avoiding conflict',
+
+  'prakriti.q5.prompt': '5. What is your skin usually like?',
+  'prakriti.q5.vata': 'Dry, rough, or cool to the touch',
+  'prakriti.q5.pitta': 'Warm, sensitive, or prone to redness',
+  'prakriti.q5.kapha': 'Smooth, soft, and naturally moist',
+
+  'prakriti.q6.prompt': '6. How would you describe your daily energy?',
+  'prakriti.q6.vata': 'Comes in bursts—fast starts, tires quickly',
+  'prakriti.q6.pitta': 'Focused, driven, and purposeful',
+  'prakriti.q6.kapha': 'Slow to start, with steady endurance',
+
+  'prakriti.q7.prompt': '7. Which weather feels most uncomfortable to you?',
+  'prakriti.q7.vata': 'Cold, dry, and windy weather',
+  'prakriti.q7.pitta': 'Hot and humid weather',
+  'prakriti.q7.kapha': 'Cool, damp, and overcast weather',
+
+  'prakriti.q8.prompt': '8. How is your digestion most of the time?',
+  'prakriti.q8.vata': 'Variable—prone to gas or irregularity',
+  'prakriti.q8.pitta': 'Fast and strong—can feel warmth or acidity',
+  'prakriti.q8.kapha': 'Slow and steady—feels heavy after large meals',
+
+  'prakriti.q9.prompt': '9. How do you usually speak and move?',
+  'prakriti.q9.vata': 'Fast, talkative, and expressive',
+  'prakriti.q9.pitta': 'Clear, direct, and decisive',
+  'prakriti.q9.kapha': 'Calm, measured, and unhurried',
+
+  'prakriti.q10.prompt': '10. How do you remember new information?',
+  'prakriti.q10.vata': 'Pick up things quickly, also forget quickly',
+  'prakriti.q10.pitta': 'Clear, sharp recall of details and steps',
+  'prakriti.q10.kapha': 'Learn at a steady pace and remember long-term',
 } as const
 
 export type TranslationKey = keyof typeof en

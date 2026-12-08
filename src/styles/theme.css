@@ -723,3 +723,91 @@ textarea:focus-visible {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Prakriti Quiz & Result Bars */
+.progress-track {
+  width: 100%;
+  height: 10px;
+  background-color: var(--green-100);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: var(--green-900);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.quiz-option {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--text-primary);
+  text-align: left;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.quiz-option:hover {
+  background-color: var(--green-50);
+  border-color: var(--green-800);
+}
+
+.quiz-option.is-selected {
+  background-color: var(--green-900);
+  color: var(--surface);
+  border-color: var(--green-900);
+}
+
+.quiz-option:focus-visible {
+  outline: 3px solid var(--green-700);
+  outline-offset: 2px;
+}
+
+.dosha-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.dosha-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.dosha-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--green-950);
+}
+
+.dosha-bar-track {
+  width: 100%;
+  height: 12px;
+  background-color: var(--green-100);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.dosha-bar-fill {
+  height: 100%;
+  background-color: var(--green-800);
+  border-radius: 999px;
+}
