@@ -128,7 +128,6 @@ export function PatientFormScreen({
   const [voiceLang, setVoiceLang] = useState<VoiceLanguageCode>(() =>
     toDefaultVoiceLanguage(language)
   )
-  const hasManualVoiceChoiceRef = useRef(false)
   const [isListening, setIsListening] = useState(false)
   const isListeningRef = useRef(false)
   const [voiceStatusKey, setVoiceStatusKey] = useState<TranslationKey | null>(
@@ -158,10 +157,13 @@ export function PatientFormScreen({
     !isBrowserVoiceSupported || Boolean(unsupportedLanguages[voiceLang])
 
   useEffect(() => {
-    if (!hasManualVoiceChoiceRef.current && !isListeningRef.current) {
-      setVoiceLang(toDefaultVoiceLanguage(language))
-      setVoiceStatusKey(null)
+    if (isListeningRef.current) {
+      recognitionRef.current?.stop()
+      isListeningRef.current = false
+      setIsListening(false)
     }
+    setVoiceLang(toDefaultVoiceLanguage(language))
+    setVoiceStatusKey(null)
   }, [language])
 
   useEffect(() => {
@@ -232,7 +234,6 @@ export function PatientFormScreen({
   const hasEmergencyText = emergencyPhrasesInProblem.length > 0
 
   const handleVoiceLanguageChange = (nextLang: VoiceLanguageCode) => {
-    hasManualVoiceChoiceRef.current = true
     if (isListeningRef.current) {
       recognitionRef.current?.stop()
       isListeningRef.current = false
