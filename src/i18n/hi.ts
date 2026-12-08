@@ -10,9 +10,10 @@ export const hi: Partial<Record<TranslationKey, string>> = {
 
   'nav.landing': 'होम',
   'nav.form': 'मरीज़ फ़ॉर्म',
+  'nav.prakriti': 'प्रकृति क्विज़',
+  'nav.readings': 'मेरी रीडिंग्स',
   'nav.records': 'मेरे रिकॉर्ड',
   'nav.doctor': 'डॉक्टर डैशबोर्ड',
-  'nav.prakriti': 'प्रकृति क्विज़',
 
   'common.safetyNotice':
     'किसी चेतावनी पर टिक न लगाने का मतलब यह नहीं है कि आप सुरक्षित हैं। चिंता होने पर डॉक्टर से मिलें।',
@@ -303,4 +304,42 @@ export const hi: Partial<Record<TranslationKey, string>> = {
   'prakriti.q10.vata': 'जल्दी सीखते हैं, लेकिन जल्दी भूल भी जाते हैं',
   'prakriti.q10.pitta': 'विवरण और क्रम साफ़-साफ़ याद रहते हैं',
   'prakriti.q10.kapha': 'आराम से सीखते हैं और लंबे समय तक याद रखते हैं',
+
+  'readings.title': 'मेरी रीडिंग्स',
+  'readings.subtitle':
+    'अभ्यास के लिए सहेजी गई काल्पनिक स्वास्थ्य रीडिंग्स और 7 दिनों के ट्रेंड चार्ट।',
+  'readings.disclaimer':
+    'डेमो डेटा, किसी असली डिवाइस से नहीं। यह चिकित्सीय सलाह नहीं है।',
+  'readings.generateBtn': 'डेमो रीडिंग्स बनाएँ',
+  'readings.generatingBtn': 'बनाई जा रही हैं...',
+  'readings.generatedNote': '7 दिनों की काल्पनिक रीडिंग्स जोड़ी गईं।',
+  'readings.manualTitle': 'एक रीडिंग जोड़ें',
+  'readings.kindLabel': 'रीडिंग का प्रकार',
+  'readings.valueLabel': 'मान',
+  'readings.addBtn': 'रीडिंग जोड़ें',
+  'readings.addingBtn': 'सहेजा जा रहा है...',
+  'readings.errRange': '{min} से {max} {unit} के बीच मान दर्ज करें।',
+  'readings.loading': 'रीडिंग्स लोड हो रही हैं...',
+  'readings.empty':
+    'अभी कोई रीडिंग नहीं है। 7 दिनों की डेमो रीडिंग्स बनाएँ या ऊपर से जोड़ें।',
+  'readings.doctorEmpty': 'इस मरीज़ के लिए अभी कोई काल्पनिक रीडिंग दर्ज नहीं है।',
+  'readings.latest': 'नवीनतम: {value} {unit}',
+  'readings.typicalRange': 'सामान्य सीमा: {min}–{max} {unit}',
+  'readings.showDoctor': 'कृपया अपने डॉक्टर को दिखाएँ',
+  'readings.trendLabel': 'ट्रेंड:',
+  'readings.trend.rising': 'बढ़ रहा है',
+  'readings.trend.steady': 'स्थिर',
+  'readings.trend.falling': 'घट रहा है',
+  'readings.trend.insufficient': 'कम से कम 2 दिनों की रीडिंग्स चाहिए',
+
+  'readings.kind.bp_sys': 'रक्तचाप (ऊपरी / सिस्टोलिक)',
+  'readings.kind.bp_dia': 'रक्तचाप (निचला / डायस्टोलिक)',
+  'readings.kind.pulse': 'नब्ज़ (पल्स)',
+  'readings.kind.temp': 'तापमान',
+  'readings.kind.sugar': 'ब्लड शुगर',
+
+  'doctor.viewReadingsBtn': 'रीडिंग्स देखें',
+  'doctor.hideReadingsBtn': 'रीडिंग्स छिपाएँ',
+  'doctor.readingsTitle': 'मरीज़ की रीडिंग्स (केवल देखने के लिए)',
+  'doctor.readingsLoading': 'मरीज़ की रीडिंग्स लोड हो रही हैं...',
 }

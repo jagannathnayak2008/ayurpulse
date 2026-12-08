@@ -10,9 +10,10 @@ export const or: Partial<Record<TranslationKey, string>> = {
 
   'nav.landing': 'ମୂଳ ପୃଷ୍ଠା',
   'nav.form': 'ରୋଗୀ ଫର୍ମ',
+  'nav.prakriti': 'ପ୍ରକୃତି କ୍ୱିଜ୍',
+  'nav.readings': 'ମୋ ରିଡିଂ',
   'nav.records': 'ମୋ ରେକର୍ଡ',
   'nav.doctor': 'ଡାକ୍ତର ଡ୍ୟାସବୋର୍ଡ',
-  'nav.prakriti': 'ପ୍ରକୃତି କ୍ୱିଜ୍',
 
   'common.safetyNotice':
     'କୌଣସି ସତର୍କତାରେ ଟିକ୍ ନ କରିବାର ଅର୍ଥ ନୁହେଁ ଯେ ଆପଣ ସୁରକ୍ଷିତ ଅଛନ୍ତି। ଚିନ୍ତିତ ହେଲେ ଡାକ୍ତରଙ୍କୁ ଦେଖାନ୍ତୁ।',
@@ -303,4 +304,42 @@ export const or: Partial<Record<TranslationKey, string>> = {
   'prakriti.q10.vata': 'ଶୀଘ୍ର ଶିଖନ୍ତି, କିନ୍ତୁ ଶୀଘ୍ର ଭୁଲିଯାଆନ୍ତି',
   'prakriti.q10.pitta': 'ବିବରଣୀ ଓ କ୍ରମ ସ୍ପଷ୍ଟ ଭାବେ ମନେ ରହେ',
   'prakriti.q10.kapha': 'ଧୀରେ ଶିଖନ୍ତି ଏବଂ ଦୀର୍ଘ ସମୟ ମନେ ରଖନ୍ତି',
+
+  'readings.title': 'ମୋ ରିଡିଂ',
+  'readings.subtitle':
+    'ଅଭ୍ୟାସ ପାଇଁ ସେଭ୍ ହୋଇଥିବା କାଳ୍ପନିକ ସ୍ୱାସ୍ଥ୍ୟ ରିଡିଂ ଓ 7 ଦିନର ଟ୍ରେଣ୍ଡ ଚାର୍ଟ।',
+  'readings.disclaimer':
+    'ଡେମୋ ତଥ୍ୟ, କୌଣସି ପ୍ରକୃତ ଡିଭାଇସ୍‌ରୁ ନୁହେଁ। ଏହା ଚିକିତ୍ସା ପରାମର୍ଶ ନୁହେଁ।',
+  'readings.generateBtn': 'ଡେମୋ ରିଡିଂ ତିଆରି କରନ୍ତୁ',
+  'readings.generatingBtn': 'ତିଆରି ହେଉଛି...',
+  'readings.generatedNote': '7 ଦିନର କାଳ୍ପନିକ ରିଡିଂ ଯୋଡ଼ାଗଲା।',
+  'readings.manualTitle': 'ଏକ ରିଡିଂ ଯୋଡ଼ନ୍ତୁ',
+  'readings.kindLabel': 'ରିଡିଂ ପ୍ରକାର',
+  'readings.valueLabel': 'ମୂଲ୍ୟ',
+  'readings.addBtn': 'ରିଡିଂ ଯୋଡ଼ନ୍ତୁ',
+  'readings.addingBtn': 'ସେଭ୍ ହେଉଛି...',
+  'readings.errRange': '{min} ରୁ {max} {unit} ମଧ୍ୟରେ ମୂଲ୍ୟ ଦିଅନ୍ତୁ।',
+  'readings.loading': 'ରିଡିଂ ଲୋଡ୍ ହେଉଛି...',
+  'readings.empty':
+    'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ରିଡିଂ ନାହିଁ। 7 ଦିନର ଡେମୋ ରିଡିଂ ତିଆରି କରନ୍ତୁ କିମ୍ବା ଉପରୁ ଯୋଡ଼ନ୍ତୁ।',
+  'readings.doctorEmpty': 'ଏହି ରୋଗୀଙ୍କ ପାଇଁ ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି କାଳ୍ପନିକ ରିଡିଂ ନାହିଁ।',
+  'readings.latest': 'ସଦ୍ୟତମ: {value} {unit}',
+  'readings.typicalRange': 'ସାଧାରଣ ସୀମା: {min}–{max} {unit}',
+  'readings.showDoctor': 'ଦୟାକରି ଆପଣଙ୍କ ଡାକ୍ତରଙ୍କୁ ଦେଖାନ୍ତୁ',
+  'readings.trendLabel': 'ଟ୍ରେଣ୍ଡ:',
+  'readings.trend.rising': 'ବଢ଼ୁଛି',
+  'readings.trend.steady': 'ସ୍ଥିର',
+  'readings.trend.falling': 'କମୁଛି',
+  'readings.trend.insufficient': 'କମରେ 2 ଦିନର ରିଡିଂ ଆବଶ୍ୟକ',
+
+  'readings.kind.bp_sys': 'ରକ୍ତଚାପ (ଉପର / ସିଷ୍ଟୋଲିକ୍)',
+  'readings.kind.bp_dia': 'ରକ୍ତଚାପ (ତଳ / ଡାୟାଷ୍ଟୋଲିକ୍)',
+  'readings.kind.pulse': 'ନାଡ଼ି (ପଲ୍ସ)',
+  'readings.kind.temp': 'ତାପମାତ୍ରା',
+  'readings.kind.sugar': 'ବ୍ଲଡ୍ ସୁଗାର',
+
+  'doctor.viewReadingsBtn': 'ରିଡିଂ ଦେଖନ୍ତୁ',
+  'doctor.hideReadingsBtn': 'ରିଡିଂ ଲୁଚାନ୍ତୁ',
+  'doctor.readingsTitle': 'ରୋଗୀଙ୍କ ରିଡିଂ (କେବଳ ଦେଖିବା ପାଇଁ)',
+  'doctor.readingsLoading': 'ରୋଗୀଙ୍କ ରିଡିଂ ଲୋଡ୍ ହେଉଛି...',
 }

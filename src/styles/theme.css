@@ -811,3 +811,21 @@ textarea:focus-visible {
   background-color: var(--green-800);
   border-radius: 999px;
 }
+
+/* Readings Charts */
+.readings-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.chart-wrap {
+  width: 100%;
+  min-height: 220px;
+}
+
+@media (min-width: 720px) {
+  .readings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

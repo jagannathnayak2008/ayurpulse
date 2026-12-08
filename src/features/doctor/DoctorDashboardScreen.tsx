@@ -8,12 +8,14 @@ import {
   useState,
 } from 'react'
 import { CaseDetailsCard } from '../../components/CaseDetailsCard'
+import { ReadingsChartsPanel } from '../../components/ReadingsChartsPanel'
 import { TranslationKey } from '../../i18n/en'
 import { useTranslation } from '../../i18n/useTranslation'
 import {
   checkCurrentDoctorSession,
   getAllCasesForDoctor,
   getLatestPrakritiByUserIds,
+  getReadingsForUser,
   insertDoctorReply,
   signInDoctorWithPassword,
   signOutDoctor,
@@ -21,6 +23,7 @@ import {
 } from '../../services/caseService'
 import {
   DominantDosha,
+  HealthReading,
   IntakeCase,
   PrakritiResult,
   ScreenId,
@@ -123,6 +126,18 @@ export function DoctorDashboardScreen({
   const [summarizingCaseId, setSummarizingCaseId] = useState<string | null>(
     null
   )
+  const [openReadingsCaseIds, setOpenReadingsCaseIds] = useState<
+    Record<string, boolean>
+  >({})
+  const [readingsByUserId, setReadingsByUserId] = useState<
+    Record<string, HealthReading[]>
+  >({})
+  const [loadingReadingsUserId, setLoadingReadingsUserId] = useState<
+    string | null
+  >(null)
+  const [readingsErrorByCaseId, setReadingsErrorByCaseId] = useState<
+    Record<string, string>
+  >({})
 
   const loadCases = useCallback(async () => {
     setIsLoadingCases(true)
@@ -227,6 +242,9 @@ export function DoctorDashboardScreen({
       setCasesError(null)
       setSummaries({})
       setSummaryErrors({})
+      setOpenReadingsCaseIds({})
+      setReadingsByUserId({})
+      setReadingsErrorByCaseId({})
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Could not sign out.')
     } finally {
@@ -291,6 +309,42 @@ export function DoctorDashboardScreen({
       }))
     } finally {
       setSummarizingCaseId(null)
+    }
+  }
+
+  const handleToggleReadings = async (caseItem: IntakeCase) => {
+    const isCurrentlyOpen = Boolean(openReadingsCaseIds[caseItem.id])
+    if (isCurrentlyOpen) {
+      setOpenReadingsCaseIds((prev) => ({ ...prev, [caseItem.id]: false }))
+      return
+    }
+
+    setOpenReadingsCaseIds((prev) => ({ ...prev, [caseItem.id]: true }))
+    const targetUserId = caseItem.userId
+    if (!targetUserId) {
+      return
+    }
+
+    setLoadingReadingsUserId(targetUserId)
+    setReadingsErrorByCaseId((prev) => {
+      const next = { ...prev }
+      delete next[caseItem.id]
+      return next
+    })
+
+    try {
+      const userReadings = await getReadingsForUser(targetUserId)
+      setReadingsByUserId((prev) => ({ ...prev, [targetUserId]: userReadings }))
+    } catch (err) {
+      setReadingsErrorByCaseId((prev) => ({
+        ...prev,
+        [caseItem.id]:
+          err instanceof Error
+            ? err.message
+            : 'Could not load patient readings.',
+      }))
+    } finally {
+      setLoadingReadingsUserId(null)
     }
   }
 
@@ -486,6 +540,13 @@ export function DoctorDashboardScreen({
             const summary = summaries[item.id]
             const summaryError = summaryErrors[item.id]
             const isSummarizing = summarizingCaseId === item.id
+            const isReadingsOpen = Boolean(openReadingsCaseIds[item.id])
+            const patientReadings = item.userId
+              ? readingsByUserId[item.userId] ?? []
+              : []
+            const isLoadingPatientReadings =
+              Boolean(item.userId) && loadingReadingsUserId === item.userId
+            const patientReadingsError = readingsErrorByCaseId[item.id]
             const patientPrakriti = item.userId
               ? prakritiByUserId[item.userId]
               : undefined
@@ -517,7 +578,50 @@ export function DoctorDashboardScreen({
                         ? t('doctor.summarizingBtn')
                         : t('doctor.summarizeBtn')}
                     </button>
+                    {item.userId && (
+                      <button
+                        type="button"
+                        className="btn btn-subtle"
+                        onClick={() => void handleToggleReadings(item)}
+                      >
+                        {isReadingsOpen
+                          ? t('doctor.hideReadingsBtn')
+                          : t('doctor.viewReadingsBtn')}
+                      </button>
+                    )}
                   </div>
+
+                  {isReadingsOpen && (
+                    <div className="followup-box stack-md">
+                      <div className="stack-sm">
+                        <span className="field-label">
+                          {t('doctor.readingsTitle')}
+                        </span>
+                        <span className="field-hint">
+                          {t('readings.disclaimer')}
+                        </span>
+                      </div>
+
+                      {isLoadingPatientReadings && (
+                        <span className="field-hint" role="status">
+                          {t('doctor.readingsLoading')}
+                        </span>
+                      )}
+
+                      {patientReadingsError && (
+                        <div className="notice-box" role="alert">
+                          {patientReadingsError}
+                        </div>
+                      )}
+
+                      {!isLoadingPatientReadings && !patientReadingsError && (
+                        <ReadingsChartsPanel
+                          readings={patientReadings}
+                          emptyMessage={t('readings.doctorEmpty')}
+                        />
+                      )}
+                    </div>
+                  )}
 
                   {summary && (
                     <div

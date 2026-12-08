@@ -3,9 +3,11 @@ import {
   DoctorReply,
   DominantDosha,
   DurationUnit,
+  HealthReading,
   IntakeCase,
   NewCaseInput,
   PrakritiResult,
+  ReadingKind,
   WarningKey,
 } from '../types/case'
 import { supabase } from './supabaseClient'
@@ -596,4 +598,123 @@ export async function getLatestPrakritiByUserIds(
     }
   }
   return latestByUser
+}
+
+interface ReadingRow {
+  id: string
+  user_id: string
+  kind: ReadingKind
+  value: number | string
+  created_at: string
+}
+
+function mapReadingRow(row: ReadingRow): HealthReading {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    kind: row.kind,
+    value: Number(row.value),
+    createdAt: row.created_at ?? '',
+  }
+}
+
+async function ensureActiveSession(): Promise<string> {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession()
+  if (sessionError) {
+    throw new Error(
+      getErrorMessage(sessionError, 'Could not check your session.')
+    )
+  }
+
+  if (sessionData.session) {
+    return sessionData.session.user.id
+  }
+
+  const { data: anonData, error: anonError } =
+    await supabase.auth.signInAnonymously()
+  if (anonError || !anonData.session) {
+    throw new Error(
+      getErrorMessage(anonError, 'Could not start an anonymous session.')
+    )
+  }
+  return anonData.session.user.id
+}
+
+/**
+ * Inserts one or more simulated/manual readings into `readings` for the signed-in user.
+ */
+export async function insertReadings(
+  entries: Array<{ kind: ReadingKind; value: number; createdAt?: string }>
+): Promise<HealthReading[]> {
+  if (entries.length === 0) return []
+  await ensureActiveSession()
+
+  const rows = entries.map((entry) => ({
+    kind: entry.kind,
+    value: entry.value,
+    ...(entry.createdAt ? { created_at: entry.createdAt } : {}),
+  }))
+
+  const { data, error } = await supabase
+    .from('readings')
+    .insert(rows)
+    .select('*')
+
+  if (error) {
+    throw new Error(getErrorMessage(error, 'Failed to save readings.'))
+  }
+
+  return ((data ?? []) as ReadingRow[]).map(mapReadingRow)
+}
+
+/**
+ * Fetches all readings for the signed-in patient ordered oldest-first for charts.
+ */
+export async function getMyReadings(): Promise<HealthReading[]> {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession()
+  if (sessionError) {
+    throw new Error(
+      getErrorMessage(sessionError, 'Could not check your session.')
+    )
+  }
+
+  const session = sessionData.session
+  if (!session) {
+    return []
+  }
+
+  const { data, error } = await supabase
+    .from('readings')
+    .select('*')
+    .eq('user_id', session.user.id)
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    throw new Error(getErrorMessage(error, 'Failed to load readings.'))
+  }
+
+  return ((data ?? []) as ReadingRow[]).map(mapReadingRow)
+}
+
+/**
+ * Fetches all readings for a given patient user ID (doctor read-only view).
+ */
+export async function getReadingsForUser(
+  userId: string
+): Promise<HealthReading[]> {
+  const { data, error } = await supabase
+    .from('readings')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    throw new Error(
+      getErrorMessage(error, 'Failed to load patient readings.')
+    )
+  }
+
+  return ((data ?? []) as ReadingRow[]).map(mapReadingRow)
 }

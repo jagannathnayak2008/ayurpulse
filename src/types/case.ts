@@ -6,6 +6,17 @@ export type ScreenId =
   | 'records'
   | 'doctor'
   | 'prakriti'
+  | 'readings'
+
+export type ReadingKind = 'bp_sys' | 'bp_dia' | 'pulse' | 'temp' | 'sugar'
+
+export interface HealthReading {
+  id: string
+  userId: string
+  kind: ReadingKind
+  value: number
+  createdAt: string
+}
 
 export type DoshaType = 'Vata' | 'Pitta' | 'Kapha'
 export type DominantDosha = DoshaType | 'Mixed'

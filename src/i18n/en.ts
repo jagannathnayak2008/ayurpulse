@@ -8,9 +8,10 @@ export const en = {
 
   'nav.landing': 'Landing',
   'nav.form': 'Patient Form',
+  'nav.prakriti': 'Prakriti Quiz',
+  'nav.readings': 'My Readings',
   'nav.records': 'My Records',
   'nav.doctor': 'Doctor Dashboard',
-  'nav.prakriti': 'Prakriti Quiz',
 
   'common.safetyNotice':
     'Not ticking a warning does not mean you are safe. If worried, see a doctor.',
@@ -300,6 +301,44 @@ export const en = {
   'prakriti.q10.vata': 'Pick up things quickly, also forget quickly',
   'prakriti.q10.pitta': 'Clear, sharp recall of details and steps',
   'prakriti.q10.kapha': 'Learn at a steady pace and remember long-term',
+
+  'readings.title': 'My Readings',
+  'readings.subtitle':
+    'Simulated health readings and 7-day trend charts saved for practice.',
+  'readings.disclaimer':
+    'Demo data, not from a real device. Not medical advice.',
+  'readings.generateBtn': 'Generate demo readings',
+  'readings.generatingBtn': 'Generating...',
+  'readings.generatedNote': 'Added 7 days of simulated readings.',
+  'readings.manualTitle': 'Add a reading',
+  'readings.kindLabel': 'Reading type',
+  'readings.valueLabel': 'Value',
+  'readings.addBtn': 'Add reading',
+  'readings.addingBtn': 'Saving...',
+  'readings.errRange': 'Enter a value between {min} and {max} {unit}.',
+  'readings.loading': 'Loading readings...',
+  'readings.empty':
+    'No readings yet. Generate 7 days of demo readings or add one above.',
+  'readings.doctorEmpty': 'No simulated readings recorded for this patient yet.',
+  'readings.latest': 'Latest: {value} {unit}',
+  'readings.typicalRange': 'Typical range: {min}–{max} {unit}',
+  'readings.showDoctor': 'Please show your doctor',
+  'readings.trendLabel': 'Trend:',
+  'readings.trend.rising': 'Rising',
+  'readings.trend.steady': 'Steady',
+  'readings.trend.falling': 'Falling',
+  'readings.trend.insufficient': 'Need readings from at least 2 days',
+
+  'readings.kind.bp_sys': 'Blood Pressure (Systolic)',
+  'readings.kind.bp_dia': 'Blood Pressure (Diastolic)',
+  'readings.kind.pulse': 'Pulse',
+  'readings.kind.temp': 'Temperature',
+  'readings.kind.sugar': 'Blood Sugar',
+
+  'doctor.viewReadingsBtn': 'View readings',
+  'doctor.hideReadingsBtn': 'Hide readings',
+  'doctor.readingsTitle': 'Patient Readings (Read-only)',
+  'doctor.readingsLoading': 'Loading patient readings...',
 } as const
 
 export type TranslationKey = keyof typeof en
