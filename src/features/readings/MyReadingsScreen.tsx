@@ -1,5 +1,13 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import { ReadingsChartsPanel } from '../../components/ReadingsChartsPanel'
+import {
+  Button,
+  Card,
+  Field,
+  Notice,
+  PageHeader,
+  Select,
+} from '../../components/ui'
 import { useTranslation } from '../../i18n/useTranslation'
 import { getMyReadings, insertReadings } from '../../services/caseService'
 import { HealthReading, ReadingKind } from '../../types/case'
@@ -98,61 +106,52 @@ export function MyReadingsScreen() {
 
   return (
     <div className="stack-lg">
-      <div className="case-header">
-        <div className="stack-sm">
-          <h1 className="page-title">{t('readings.title')}</h1>
-          <p className="page-subtitle">{t('readings.subtitle')}</p>
-        </div>
+      <PageHeader
+        title={t('readings.title')}
+        subtitle={t('readings.subtitle')}
+        actions={
+          <>
+            <Button
+              variant="primary"
+              disabled={isGenerating || isSavingManual}
+              onClick={() => void handleGenerateDemo()}
+            >
+              {isGenerating
+                ? t('readings.generatingBtn')
+                : t('readings.generateBtn')}
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={isLoading || isGenerating}
+              onClick={() => void loadReadings()}
+            >
+              {isLoading ? t('common.refreshing') : t('common.refresh')}
+            </Button>
+          </>
+        }
+      />
 
-        <div className="btn-row">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={isGenerating || isSavingManual}
-            onClick={() => void handleGenerateDemo()}
-          >
-            {isGenerating
-              ? t('readings.generatingBtn')
-              : t('readings.generateBtn')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={isLoading || isGenerating}
-            onClick={() => void loadReadings()}
-          >
-            {isLoading ? t('common.refreshing') : t('common.refresh')}
-          </button>
-        </div>
-      </div>
-
-      <div className="notice-box" role="note">
-        {t('readings.disclaimer')}
-      </div>
+      <Notice tone="info">{t('readings.disclaimer')}</Notice>
 
       {generatedNotice && (
-        <div className="notice-box" role="status">
+        <Notice tone="info" role="status">
           {t('readings.generatedNote')}
-        </div>
+        </Notice>
       )}
 
       {actionError && (
-        <div className="notice-box" role="alert">
+        <Notice tone="warn" role="alert">
           {actionError}
-        </div>
+        </Notice>
       )}
 
-      <form className="card stack-md" onSubmit={handleManualSubmit} noValidate>
+      <form className="ui-card stack-md" onSubmit={handleManualSubmit} noValidate>
         <h2 className="section-title">{t('readings.manualTitle')}</h2>
 
         <div className="field-grid field-grid-two">
-          <div className="field-group">
-            <label htmlFor="reading-kind" className="field-label">
-              {t('readings.kindLabel')}
-            </label>
-            <select
+          <Field label={t('readings.kindLabel')} htmlFor="reading-kind">
+            <Select
               id="reading-kind"
-              className="select-input"
               value={selectedKind}
               disabled={isSavingManual}
               onChange={(e) => {
@@ -165,13 +164,15 @@ export function MyReadingsScreen() {
                   {t(cfg.labelKey)} ({cfg.unit})
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
 
-          <div className="field-group">
-            <label htmlFor="reading-value" className="field-label">
-              {t('readings.valueLabel')} ({activeConfig.unit})
-            </label>
+          <Field
+            label={`${t('readings.valueLabel')} (${activeConfig.unit})`}
+            htmlFor="reading-value"
+            hint={`${activeConfig.min}–${activeConfig.max} ${activeConfig.unit}`}
+            error={formError ?? undefined}
+          >
             <input
               id="reading-value"
               type="number"
@@ -188,38 +189,26 @@ export function MyReadingsScreen() {
               }}
               aria-invalid={Boolean(formError)}
             />
-            <span className="field-hint">
-              {activeConfig.min}–{activeConfig.max} {activeConfig.unit}
-            </span>
-            {formError && (
-              <span className="field-error" role="status">
-                {formError}
-              </span>
-            )}
-          </div>
+          </Field>
         </div>
 
         <div className="btn-row">
-          <button
+          <Button
             type="submit"
-            className="btn btn-primary"
+            variant="primary"
             disabled={isSavingManual || isGenerating}
           >
             {isSavingManual ? t('readings.addingBtn') : t('readings.addBtn')}
-          </button>
+          </Button>
         </div>
       </form>
 
-      {isLoading && (
-        <div className="card" role="status">
-          {t('readings.loading')}
-        </div>
-      )}
+      {isLoading && <Card role="status">{t('readings.loading')}</Card>}
 
       {loadError && (
-        <div className="notice-box" role="alert">
+        <Notice tone="warn" role="alert">
           {loadError}
-        </div>
+        </Notice>
       )}
 
       {!isLoading && !loadError && (

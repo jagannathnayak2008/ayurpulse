@@ -1,4 +1,12 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
+import {
+  Badge,
+  Button,
+  Field,
+  Notice,
+  PageHeader,
+  Select,
+} from '../../components/ui'
 import { TranslationKey } from '../../i18n/en'
 import { AppLanguage, useTranslation } from '../../i18n/useTranslation'
 import {
@@ -485,12 +493,9 @@ export function PatientFormScreen({
 
   return (
     <div className="stack-lg">
-      <div className="stack-sm">
-        <h1 className="page-title">{t('form.title')}</h1>
-        <p className="page-subtitle">{t('form.subtitle')}</p>
-      </div>
+      <PageHeader title={t('form.title')} subtitle={t('form.subtitle')} />
 
-      <form className="card stack-lg" onSubmit={handleSubmit} noValidate>
+      <form className="ui-card stack-lg" onSubmit={handleSubmit} noValidate>
         <fieldset
           className={`warning-fieldset stack-sm${
             hasUrgentWarning ? ' has-warning' : ''
@@ -516,31 +521,32 @@ export function PatientFormScreen({
           </div>
         </fieldset>
 
-        <div className="notice-box" role="note">
-          {t('common.safetyNotice')}
-        </div>
+        <Notice tone="info">{t('common.safetyNotice')}</Notice>
 
         {hasUrgentWarning && (
-          <div className="emergency-box stack-sm" role="alert">
-            <strong>{t('form.urgentSelected')}</strong>
-            <div className="btn-row">
-              <button
-                type="button"
-                className="btn btn-emergency"
-                disabled={isSubmitting}
-                onClick={() => onOpenUrgent(warnings, false)}
-              >
-                {t('form.openUrgentBtn')}
-              </button>
+          <Notice tone="emergency" role="alert">
+            <div className="stack-sm">
+              <strong>{t('form.urgentSelected')}</strong>
+              <div className="btn-row">
+                <Button
+                  variant="danger"
+                  disabled={isSubmitting}
+                  onClick={() => onOpenUrgent(warnings, false)}
+                >
+                  {t('form.openUrgentBtn')}
+                </Button>
+              </div>
             </div>
-          </div>
+          </Notice>
         )}
 
         <div className="field-grid field-grid-two">
-          <div className="field-group">
-            <label htmlFor="patient-name" className="field-label">
-              {t('form.nameLabel')}
-            </label>
+          <Field
+            label={t('form.nameLabel')}
+            htmlFor="patient-name"
+            hint={t('form.nameHint')}
+            error={errors.patientName}
+          >
             <input
               id="patient-name"
               type="text"
@@ -556,18 +562,14 @@ export function PatientFormScreen({
               }}
               aria-invalid={Boolean(errors.patientName)}
             />
-            <span className="field-hint">{t('form.nameHint')}</span>
-            {errors.patientName && (
-              <span className="field-error" role="status">
-                {errors.patientName}
-              </span>
-            )}
-          </div>
+          </Field>
 
-          <div className="field-group">
-            <label htmlFor="patient-age" className="field-label">
-              {t('form.ageLabel')}
-            </label>
+          <Field
+            label={t('form.ageLabel')}
+            htmlFor="patient-age"
+            hint={t('form.ageHint')}
+            error={errors.age}
+          >
             <input
               id="patient-age"
               type="number"
@@ -588,13 +590,7 @@ export function PatientFormScreen({
               }}
               aria-invalid={Boolean(errors.age)}
             />
-            <span className="field-hint">{t('form.ageHint')}</span>
-            {errors.age && (
-              <span className="field-error" role="status">
-                {errors.age}
-              </span>
-            )}
-          </div>
+          </Field>
         </div>
 
         <div className="field-group">
@@ -607,9 +603,9 @@ export function PatientFormScreen({
               <label htmlFor="voice-language" className="field-hint">
                 {t('form.voiceLanguageLabel')}
               </label>
-              <select
+              <Select
                 id="voice-language"
-                className="select-input voice-select"
+                className="voice-select"
                 value={voiceLang}
                 disabled={isSubmitting}
                 onChange={(e) =>
@@ -621,16 +617,16 @@ export function PatientFormScreen({
                     {lang.label}
                   </option>
                 ))}
-              </select>
+              </Select>
 
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={isSubmitting || isCurrentLanguageUnsupported}
                 onClick={handleSpeakClick}
               >
                 {isListening ? t('form.stopBtn') : t('form.speakBtn')}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -669,9 +665,9 @@ export function PatientFormScreen({
 
           {!showFollowUpSection && donePressCount < MAX_DONE_PRESSES && (
             <div className="btn-row" style={{ marginTop: '0.25rem' }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={
                   isSubmitting ||
                   isPreparingQuestions ||
@@ -680,7 +676,7 @@ export function PatientFormScreen({
                 onClick={() => void handleDoneClick()}
               >
                 {t('form.doneBtn')}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -692,20 +688,21 @@ export function PatientFormScreen({
         </div>
 
         {hasEmergencyText && (
-          <div className="emergency-box stack-sm" role="alert">
-            <strong>{t('urgent.outOfScope')}</strong>
-            <div className="btn-row">
-              <button
-                type="button"
-                className="btn btn-emergency"
-                onClick={() =>
-                  onEscalateEmergencyText(emergencyPhrasesInProblem)
-                }
-              >
-                {t('form.openUrgentCallBtn')}
-              </button>
+          <Notice tone="emergency" role="alert">
+            <div className="stack-sm">
+              <strong>{t('urgent.outOfScope')}</strong>
+              <div className="btn-row">
+                <Button
+                  variant="danger"
+                  onClick={() =>
+                    onEscalateEmergencyText(emergencyPhrasesInProblem)
+                  }
+                >
+                  {t('form.openUrgentCallBtn')}
+                </Button>
+              </div>
             </div>
-          </div>
+          </Notice>
         )}
 
         {!hasEmergencyText && showFollowUpSection && (
@@ -714,12 +711,9 @@ export function PatientFormScreen({
               <span className="field-label">{t('form.followUpsTitle')}</span>
               <span className="field-hint">{t('form.followUpsNote')}</span>
               {usingStandardFallback && (
-                <span
-                  className="badge badge-green"
-                  style={{ alignSelf: 'flex-start' }}
-                >
-                  {t('form.followUpsStandardBadge')}
-                </span>
+                <div style={{ alignSelf: 'flex-start' }}>
+                  <Badge tone="health">{t('form.followUpsStandardBadge')}</Badge>
+                </div>
               )}
             </div>
 
@@ -729,10 +723,11 @@ export function PatientFormScreen({
               </span>
             ) : (
               activeFollowUpQuestions.map((question, index) => (
-                <div key={question.id} className="field-group">
-                  <label htmlFor={`followup-${index}`} className="field-label">
-                    {question.prompt}
-                  </label>
+                <Field
+                  key={question.id}
+                  label={question.prompt}
+                  htmlFor={`followup-${index}`}
+                >
                   <input
                     id={`followup-${index}`}
                     type="text"
@@ -751,7 +746,7 @@ export function PatientFormScreen({
                       }))
                     }
                   />
-                </div>
+                </Field>
               ))
             )}
           </div>
@@ -760,10 +755,11 @@ export function PatientFormScreen({
         <div className="field-group">
           <span className="field-label">{t('form.durationLabel')}</span>
           <div className="duration-grid">
-            <div className="field-group">
-              <label htmlFor="patient-duration-value" className="field-hint">
-                {t('form.durationNumberLabel')}
-              </label>
+            <Field
+              label={t('form.durationNumberLabel')}
+              htmlFor="patient-duration-value"
+              error={errors.durationAmount}
+            >
               <input
                 id="patient-duration-value"
                 type="number"
@@ -788,22 +784,16 @@ export function PatientFormScreen({
                 }}
                 aria-invalid={Boolean(errors.durationAmount)}
               />
-              {errors.durationAmount && (
-                <span className="field-error" role="status">
-                  {errors.durationAmount}
-                </span>
-              )}
-            </div>
+            </Field>
 
-            <div className="field-group">
-              <label htmlFor="patient-duration-unit" className="field-hint">
-                {t('form.durationUnitLabel')}
-              </label>
-              <select
+            <Field
+              label={t('form.durationUnitLabel')}
+              htmlFor="patient-duration-unit"
+              error={errors.durationUnit}
+            >
+              <Select
                 id="patient-duration-unit"
-                className={`select-input${
-                  errors.durationUnit ? ' has-error' : ''
-                }`}
+                hasError={Boolean(errors.durationUnit)}
                 value={durationUnit}
                 disabled={isSubmitting}
                 onChange={(e) => {
@@ -821,43 +811,34 @@ export function PatientFormScreen({
                     {t(UNIT_KEY_MAP[unit])}
                   </option>
                 ))}
-              </select>
-              {errors.durationUnit && (
-                <span className="field-error" role="status">
-                  {errors.durationUnit}
-                </span>
-              )}
-            </div>
+              </Select>
+            </Field>
           </div>
         </div>
 
         {missingInfoSummary && (
-          <div className="notice-box" role="alert">
+          <Notice tone="warn" role="alert">
             {missingInfoSummary}
-          </div>
+          </Notice>
         )}
 
         {isSubmitting && (
-          <div className="notice-box" role="status">
+          <Notice tone="info" role="status">
             {t('form.savingNotice')}
-          </div>
+          </Notice>
         )}
 
         {submitError && (
-          <div className="notice-box" role="alert">
+          <Notice tone="warn" role="alert">
             <strong>{t('form.saveErrorPrefix')}</strong> {submitError}
-          </div>
+          </Notice>
         )}
 
         <div className="btn-row">
-          <button
+          <Button
             type="submit"
             disabled={isSubmitting}
-            className={`btn ${
-              hasUrgentWarning || hasEmergencyText
-                ? 'btn-emergency'
-                : 'btn-primary'
-            }`}
+            variant={hasUrgentWarning || hasEmergencyText ? 'danger' : 'primary'}
           >
             {isSubmitting
               ? t('form.submitSaving')
@@ -866,7 +847,7 @@ export function PatientFormScreen({
                 : hasUrgentWarning
                   ? t('form.submitUrgentCheckbox')
                   : t('form.submitSave')}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

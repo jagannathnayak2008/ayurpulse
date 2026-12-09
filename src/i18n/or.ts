@@ -342,4 +342,58 @@ export const or: Partial<Record<TranslationKey, string>> = {
   'doctor.hideReadingsBtn': 'ରିଡିଂ ଲୁଚାନ୍ତୁ',
   'doctor.readingsTitle': 'ରୋଗୀଙ୍କ ରିଡିଂ (କେବଳ ଦେଖିବା ପାଇଁ)',
   'doctor.readingsLoading': 'ରୋଗୀଙ୍କ ରିଡିଂ ଲୋଡ୍ ହେଉଛି...',
+  'doctor.pulseMiniTitle': 'ନାଡ଼ି (ସାମ୍ପ୍ରତିକ ରିଡିଂ, ଡେମୋ ତଥ୍ୟ)',
+  'doctor.pulseMiniEmpty': 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ନାଡ଼ି ରିଡିଂ ନାହିଁ।',
+
+  'landing.emergencyBtn': 'ଜରୁରୀକାଳ: 112 କଲ୍ କରନ୍ତୁ',
+
+  'nav.more': 'ଅଧିକ',
+
+  'shell.offlineBanner':
+    'ଅଫଲାଇନ୍। ଅନଲାଇନ୍ ଆସିବା ପର୍ଯ୍ୟନ୍ତ ପରିବର୍ତ୍ତନଗୁଡ଼ିକ ଅପେକ୍ଷା କରିବ।',
+  'shell.moreTitle': 'ଅଧିକ ବିକଳ୍ପ',
+  'shell.closeMore': 'ବନ୍ଦ କରନ୍ତୁ',
+  'shell.previewRoleLabel': 'ଭୂମିକା ଭାବେ ପୂର୍ବାବଲୋକନ',
+  'shell.previewNotice':
+    'କେବଳ ଲେଆଉଟ୍ ପୂର୍ବାବଲୋକନ। ପ୍ରକୃତ ପ୍ରବେଶ ଏବେ ବି ଡାଟାବେସ୍ ଦ୍ୱାରା ନିୟନ୍ତ୍ରିତ।',
+
+  'roles.patient': 'ରୋଗୀ',
+  'roles.doctor': 'ଡାକ୍ତର',
+  'roles.pharmacy': 'ଫାର୍ମାସୀ',
+  'roles.farmer': 'ଚାଷୀ',
+  'roles.buyer': 'କ୍ରେତା',
+  'roles.health_worker': 'ସ୍ୱାସ୍ଥ୍ୟ କର୍ମୀ',
+  'roles.admin': 'ଆଡମିନ୍',
+
+  'sections.health': 'ସ୍ୱାସ୍ଥ୍ୟ',
+  'sections.cases': 'ମାମଲା',
+  'sections.quickmeds': 'କ୍ୱିକ୍‌ମେଡ୍ସ',
+  'sections.agri': 'କୃଷି',
+  'sections.marketplace': 'ବଜାର',
+  'sections.platform': 'ପ୍ଲାଟଫର୍ମ',
+
+  'planned.badge': 'ଯୋଜିତ ମଡ୍ୟୁଲ୍',
+  'planned.goHome': 'ସ୍ୱାସ୍ଥ୍ୟ ହୋମ୍‌କୁ ଫେରନ୍ତୁ',
+  'planned.pharmacyTitle': 'କ୍ୱିକ୍‌ମେଡ୍ସ ଫାର୍ମାସୀ ଅର୍ଡର',
+  'planned.pharmacyDesc':
+    'ଆସୁଥିବା ପ୍ରେସକ୍ରିପସନ୍ ଅର୍ଡର, ଷ୍ଟକ୍ ଏବଂ ଡେଲିଭରୀ ସ୍ଥିତି ପର୍ଯ୍ୟାୟ 2 ପାଇଁ ଯୋଜିତ। କେବଳ ଲେଆଉଟ୍ ପୂର୍ବାବଲୋକନ।',
+  'planned.farmerTitle': 'କୃଷି ଓ ଉଦ୍ଭିଦ ସହାୟତା',
+  'planned.farmerDesc':
+    'ଉଦ୍ଭିଦ ସୂଚନା, ପତ୍ର ସ୍କାନର୍ ଏବଂ ଉତ୍ପାଦ ତାଲିକା ପର୍ଯ୍ୟାୟ 3–4 ପାଇଁ ଯୋଜିତ। କେବଳ ଲେଆଉଟ୍ ପୂର୍ବାବଲୋକନ।',
+  'planned.buyerTitle': 'ଆୟୁର୍ବେଦିକ ଉତ୍ପାଦ ବଜାର',
+  'planned.buyerDesc':
+    'ଉତ୍ପାଦ ଦେଖିବା, ଗୁଣବତ୍ତା ଯାଞ୍ଚ ଏବଂ କ୍ରେତା ପଚରାଉଚରା ପର୍ଯ୍ୟାୟ 4 ପାଇଁ ଯୋଜିତ। କେବଳ ଲେଆଉଟ୍ ପୂର୍ବାବଲୋକନ।',
+  'planned.healthWorkerTitle': 'ସ୍ୱାସ୍ଥ୍ୟ କର୍ମୀ ଫିଲ୍ଡ ତାଲିକା',
+  'planned.healthWorkerDesc':
+    'ସହାୟତା ପ୍ରାପ୍ତ ପଞ୍ଜୀକରଣ, ଗ୍ରାମ ରୋଗୀ ତାଲିକା ଏବଂ ଅଫଲାଇନ୍ ସିଙ୍କ୍ ପର୍ଯ୍ୟାୟ 5 ପାଇଁ ଯୋଜିତ। କେବଳ ଲେଆଉଟ୍ ପୂର୍ବାବଲୋକନ।',
+  'planned.adminTitle': 'ପ୍ଲାଟଫର୍ମ ଆଡମିନ୍ ଓ ଲଗ୍',
+  'planned.adminDesc':
+    'ପ୍ରଭାବ ଡ୍ୟାସବୋର୍ଡ, କାର୍ଯ୍ୟକଳାପ ଲଗ୍ ଏବଂ ଭୂମିକା ପରିଚାଳନା ପର୍ଯ୍ୟାୟ 5 ପାଇଁ ଯୋଜିତ। କେବଳ ଲେଆଉଟ୍ ପୂର୍ବାବଲୋକନ।',
+  'app.navLabel': 'ମୁଖ୍ୟ ନେଭିଗେସନ୍',
+  'shell.soonBadge': 'ଶୀଘ୍ର',
+  'nav.pharmacy': 'ଫାର୍ମାସୀ ଅର୍ଡର',
+  'nav.agri': 'ଉଦ୍ଭିଦ ଓ ପତ୍ର ସହାୟତା',
+  'nav.marketplace': 'ଉତ୍ପାଦ ବଜାର',
+  'nav.fieldQueue': 'ଫିଲ୍ଡ ତାଲିକା',
+  'nav.admin': 'ଆଡମିନ୍ ଓ ଲଗ୍',
 }

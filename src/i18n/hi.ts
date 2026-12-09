@@ -342,4 +342,58 @@ export const hi: Partial<Record<TranslationKey, string>> = {
   'doctor.hideReadingsBtn': 'रीडिंग्स छिपाएँ',
   'doctor.readingsTitle': 'मरीज़ की रीडिंग्स (केवल देखने के लिए)',
   'doctor.readingsLoading': 'मरीज़ की रीडिंग्स लोड हो रही हैं...',
+  'doctor.pulseMiniTitle': 'नब्ज़ (हाल की रीडिंग्स, डेमो डेटा)',
+  'doctor.pulseMiniEmpty': 'अभी कोई नब्ज़ रीडिंग नहीं है।',
+
+  'landing.emergencyBtn': 'आपातकाल: 112 कॉल करें',
+
+  'nav.more': 'अधिक',
+
+  'shell.offlineBanner':
+    'ऑफ़लाइन। ऑनलाइन लौटने तक बदलाव प्रतीक्षा करेंगे।',
+  'shell.moreTitle': 'अधिक विकल्प',
+  'shell.closeMore': 'बंद करें',
+  'shell.previewRoleLabel': 'भूमिका के रूप में पूर्वावलोकन',
+  'shell.previewNotice':
+    'केवल लेआउट पूर्वावलोकन। वास्तविक पहुँच अभी भी डेटाबेस द्वारा नियंत्रित है।',
+
+  'roles.patient': 'मरीज़',
+  'roles.doctor': 'डॉक्टर',
+  'roles.pharmacy': 'फ़ार्मेसी',
+  'roles.farmer': 'किसान',
+  'roles.buyer': 'खरीदार',
+  'roles.health_worker': 'स्वास्थ्य कार्यकर्ता',
+  'roles.admin': 'एडमिन',
+
+  'sections.health': 'स्वास्थ्य',
+  'sections.cases': 'मामले',
+  'sections.quickmeds': 'क्विकमेड्स',
+  'sections.agri': 'कृषि',
+  'sections.marketplace': 'बाज़ार',
+  'sections.platform': 'प्लेटफ़ॉर्म',
+
+  'planned.badge': 'नियोजित मॉड्यूल',
+  'planned.goHome': 'स्वास्थ्य होम पर वापस जाएँ',
+  'planned.pharmacyTitle': 'क्विकमेड्स फ़ार्मेसी ऑर्डर',
+  'planned.pharmacyDesc':
+    'आने वाले प्रिस्क्रिप्शन ऑर्डर, स्टॉक और डिलीवरी स्थिति चरण 2 के लिए नियोजित हैं। केवल लेआउट पूर्वावलोकन।',
+  'planned.farmerTitle': 'कृषि और पौधा मार्गदर्शन',
+  'planned.farmerDesc':
+    'पौधों की जानकारी, पत्ती स्कैनर और उपज सूची चरण 3–4 के लिए नियोजित हैं। केवल लेआउट पूर्वावलोकन।',
+  'planned.buyerTitle': 'आयुर्वेदिक उपज बाज़ार',
+  'planned.buyerDesc':
+    'उपज ब्राउज़ करना, गुणवत्ता जाँच और खरीदार पूछताछ चरण 4 के लिए नियोजित हैं। केवल लेआउट पूर्वावलोकन।',
+  'planned.healthWorkerTitle': 'स्वास्थ्य कार्यकर्ता फ़ील्ड कतार',
+  'planned.healthWorkerDesc':
+    'सहायता प्राप्त पंजीकरण, गाँव सूची और ऑफ़लाइन सिंक कतार चरण 5 के लिए नियोजित हैं। केवल लेआउट पूर्वावलोकन।',
+  'planned.adminTitle': 'प्लेटफ़ॉर्म एडमिन और लॉग',
+  'planned.adminDesc':
+    'प्रभाव डैशबोर्ड, गतिविधि लॉग और भूमिका प्रबंधन चरण 5 के लिए नियोजित हैं। केवल लेआउट पूर्वावलोकन।',
+  'app.navLabel': 'मुख्य नेविगेशन',
+  'shell.soonBadge': 'जल्द',
+  'nav.pharmacy': 'फ़ार्मेसी ऑर्डर',
+  'nav.agri': 'पौधा व पत्ती सहायता',
+  'nav.marketplace': 'उपज बाज़ार',
+  'nav.fieldQueue': 'फ़ील्ड कतार',
+  'nav.admin': 'एडमिन व लॉग',
 }

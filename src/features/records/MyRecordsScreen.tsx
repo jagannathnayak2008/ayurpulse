@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CaseDetailsCard } from '../../components/CaseDetailsCard'
 import { PrakritiSummaryCard } from '../../components/PrakritiSummaryCard'
+import {
+  Button,
+  Card,
+  EmptyState,
+  Notice,
+  PageHeader,
+} from '../../components/ui'
 import { useTranslation } from '../../i18n/useTranslation'
 import {
   getMyLatestPrakritiResult,
@@ -67,49 +74,41 @@ export function MyRecordsScreen({ onNavigate }: MyRecordsScreenProps) {
 
   return (
     <div className="stack-lg">
-      <div className="case-header">
-        <div className="stack-sm">
-          <h1 className="page-title">{t('records.title')}</h1>
-          <p className="page-subtitle">{t('records.subtitle')}</p>
-        </div>
+      <PageHeader
+        title={t('records.title')}
+        subtitle={t('records.subtitle')}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              disabled={isLoading || isLoadingPrakriti}
+              onClick={() => void loadRecords()}
+            >
+              {isLoading || isLoadingPrakriti
+                ? t('common.refreshing')
+                : t('common.refresh')}
+            </Button>
+            <Button variant="primary" onClick={() => onNavigate('form')}>
+              {t('records.newFormBtn')}
+            </Button>
+          </>
+        }
+      />
 
-        <div className="btn-row">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={isLoading || isLoadingPrakriti}
-            onClick={() => void loadRecords()}
-          >
-            {isLoading || isLoadingPrakriti
-              ? t('common.refreshing')
-              : t('common.refresh')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => onNavigate('form')}
-          >
-            {t('records.newFormBtn')}
-          </button>
-        </div>
-      </div>
+      <Notice tone="info">{t('common.safetyNotice')}</Notice>
 
-      <div className="notice-box" role="note">
-        {t('common.safetyNotice')}
-      </div>
-
-      <section className="card stack-md">
+      <Card className="stack-md">
         <div className="case-header">
           <h2 className="section-title">{t('records.prakritiTitle')}</h2>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => onNavigate('prakriti')}
           >
             {latestPrakriti
               ? t('records.prakritiRetakeBtn')
               : t('records.prakritiTakeBtn')}
-          </button>
+          </Button>
         </div>
 
         {isLoadingPrakriti && (
@@ -119,9 +118,9 @@ export function MyRecordsScreen({ onNavigate }: MyRecordsScreenProps) {
         )}
 
         {prakritiError && (
-          <div className="notice-box" role="alert">
+          <Notice tone="warn" role="alert">
             {prakritiError}
-          </div>
+          </Notice>
         )}
 
         {!isLoadingPrakriti && !prakritiError && !latestPrakriti && (
@@ -137,38 +136,30 @@ export function MyRecordsScreen({ onNavigate }: MyRecordsScreenProps) {
             createdAt={latestPrakriti.createdAt}
           />
         )}
-      </section>
+      </Card>
 
-      {isLoading && (
-        <div className="card" role="status">
-          {t('records.loading')}
-        </div>
-      )}
+      {isLoading && <Card role="status">{t('records.loading')}</Card>}
 
       {error && (
-        <div className="notice-box" role="alert">
+        <Notice tone="warn" role="alert">
           <strong>{t('records.errorPrefix')}</strong> {error}
-        </div>
+        </Notice>
       )}
 
       {!isLoading && !error && cases.length === 0 && (
-        <div className="card stack-md">
-          <h2 className="section-title">{t('records.emptyTitle')}</h2>
-          <p className="page-subtitle">
-            {signedIn
+        <EmptyState
+          title={t('records.emptyTitle')}
+          description={
+            signedIn
               ? t('records.emptySignedIn')
-              : t('records.emptySignedOut')}
-          </p>
-          <div className="btn-row">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => onNavigate('form')}
-            >
+              : t('records.emptySignedOut')
+          }
+          action={
+            <Button variant="primary" onClick={() => onNavigate('form')}>
               {t('records.goToForm')}
-            </button>
-          </div>
-        </div>
+            </Button>
+          }
+        />
       )}
 
       {!isLoading && cases.length > 0 && (

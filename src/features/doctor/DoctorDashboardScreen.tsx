@@ -9,6 +9,17 @@ import {
 } from 'react'
 import { CaseDetailsCard } from '../../components/CaseDetailsCard'
 import { ReadingsChartsPanel } from '../../components/ReadingsChartsPanel'
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Notice,
+  PageHeader,
+  SimpleBarChart,
+  StatTile,
+} from '../../components/ui'
 import { TranslationKey } from '../../i18n/en'
 import { useTranslation } from '../../i18n/useTranslation'
 import {
@@ -351,10 +362,8 @@ export function DoctorDashboardScreen({
   if (isCheckingAuth) {
     return (
       <div className="stack-lg">
-        <h1 className="page-title">{t('doctor.title')}</h1>
-        <div className="card" role="status">
-          {t('doctor.checkingAuth')}
-        </div>
+        <PageHeader title={t('doctor.title')} />
+        <Card role="status">{t('doctor.checkingAuth')}</Card>
       </div>
     )
   }
@@ -362,16 +371,17 @@ export function DoctorDashboardScreen({
   if (!doctorUser) {
     return (
       <div className="stack-lg">
-        <div className="stack-sm">
-          <h1 className="page-title">{t('doctor.signInTitle')}</h1>
-          <p className="page-subtitle">{t('doctor.signInSubtitle')}</p>
-        </div>
+        <PageHeader
+          title={t('doctor.signInTitle')}
+          subtitle={t('doctor.signInSubtitle')}
+        />
 
-        <form className="card stack-md" onSubmit={handleLoginSubmit} noValidate>
-          <div className="field-group">
-            <label htmlFor="doctor-email" className="field-label">
-              {t('doctor.emailLabel')}
-            </label>
+        <form className="ui-card stack-md" onSubmit={handleLoginSubmit} noValidate>
+          <Field
+            label={t('doctor.emailLabel')}
+            htmlFor="doctor-email"
+            error={loginErrors.email}
+          >
             <input
               id="doctor-email"
               type="email"
@@ -388,17 +398,13 @@ export function DoctorDashboardScreen({
               }}
               aria-invalid={Boolean(loginErrors.email)}
             />
-            {loginErrors.email && (
-              <span className="field-error" role="status">
-                {loginErrors.email}
-              </span>
-            )}
-          </div>
+          </Field>
 
-          <div className="field-group">
-            <label htmlFor="doctor-password" className="field-label">
-              {t('doctor.passwordLabel')}
-            </label>
+          <Field
+            label={t('doctor.passwordLabel')}
+            htmlFor="doctor-password"
+            error={loginErrors.password}
+          >
             <input
               id="doctor-password"
               type="password"
@@ -415,33 +421,24 @@ export function DoctorDashboardScreen({
               }}
               aria-invalid={Boolean(loginErrors.password)}
             />
-            {loginErrors.password && (
-              <span className="field-error" role="status">
-                {loginErrors.password}
-              </span>
-            )}
-          </div>
+          </Field>
 
           {isSigningIn && (
-            <div className="notice-box" role="status">
+            <Notice tone="info" role="status">
               {t('doctor.signingInStatus')}
-            </div>
+            </Notice>
           )}
 
           {authError && (
-            <div className="notice-box" role="alert">
+            <Notice tone="warn" role="alert">
               {authError}
-            </div>
+            </Notice>
           )}
 
           <div className="btn-row">
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={isSigningIn}
-            >
+            <Button type="submit" variant="primary" disabled={isSigningIn}>
               {isSigningIn ? t('doctor.signingInBtn') : t('doctor.signInBtn')}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
@@ -452,83 +449,79 @@ export function DoctorDashboardScreen({
 
   return (
     <div className="stack-lg">
-      <div className="case-header">
-        <div className="stack-sm">
-          <h1 className="page-title">{t('doctor.title')}</h1>
-          <p className="page-subtitle">{t('doctor.subtitle')}</p>
-          {doctorUser.email && (
-            <span className="muted-text">
-              {t('doctor.signedInAs', { email: doctorUser.email })}
-            </span>
-          )}
-        </div>
+      <PageHeader
+        title={t('doctor.title')}
+        subtitle={
+          doctorUser.email
+            ? `${t('doctor.subtitle')} • ${t('doctor.signedInAs', {
+                email: doctorUser.email,
+              })}`
+            : t('doctor.subtitle')
+        }
+        actions={
+          <>
+            <Badge tone="health">
+              {t('doctor.totalBadge', { count: cases.length })}
+            </Badge>
+            {urgentCount > 0 && (
+              <Badge tone="danger">
+                {t('doctor.urgentBadge', { count: urgentCount })}
+              </Badge>
+            )}
+            <Button
+              variant="secondary"
+              disabled={isLoadingCases}
+              onClick={() => void loadCases()}
+            >
+              {isLoadingCases ? t('common.refreshing') : t('common.refresh')}
+            </Button>
+            <Button
+              variant="subtle"
+              disabled={isSigningOut}
+              onClick={() => void handleSignOut()}
+            >
+              {isSigningOut
+                ? t('doctor.signingOutBtn')
+                : t('doctor.signOutBtn')}
+            </Button>
+          </>
+        }
+      />
 
-        <div className="btn-row">
-          <span className="badge badge-green">
-            {t('doctor.totalBadge', { count: cases.length })}
-          </span>
-          {urgentCount > 0 && (
-            <span className="badge badge-emergency">
-              {t('doctor.urgentBadge', { count: urgentCount })}
-            </span>
-          )}
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={isLoadingCases}
-            onClick={() => void loadCases()}
-          >
-            {isLoadingCases ? t('common.refreshing') : t('common.refresh')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-subtle"
-            disabled={isSigningOut}
-            onClick={() => void handleSignOut()}
-          >
-            {isSigningOut
-              ? t('doctor.signingOutBtn')
-              : t('doctor.signOutBtn')}
-          </button>
-        </div>
+      <div className="stats-row">
+        <StatTile label={t('doctor.title')} value={cases.length} />
+        <StatTile
+          label={t('card.urgentBadge')}
+          value={urgentCount}
+        />
       </div>
 
-      <div className="notice-box" role="note">
-        {t('doctor.demoNote')}
-      </div>
+      <Notice tone="info">{t('doctor.demoNote')}</Notice>
 
       {authError && (
-        <div className="notice-box" role="alert">
+        <Notice tone="warn" role="alert">
           {authError}
-        </div>
+        </Notice>
       )}
 
-      {isLoadingCases && (
-        <div className="card" role="status">
-          {t('doctor.loadingCases')}
-        </div>
-      )}
+      {isLoadingCases && <Card role="status">{t('doctor.loadingCases')}</Card>}
 
       {casesError && (
-        <div className="notice-box" role="alert">
+        <Notice tone="warn" role="alert">
           <strong>{t('doctor.errorLoadingPrefix')}</strong> {casesError}
-        </div>
+        </Notice>
       )}
 
       {!isLoadingCases && !casesError && cases.length === 0 && (
-        <div className="card stack-md">
-          <h2 className="section-title">{t('doctor.emptyTitle')}</h2>
-          <p className="page-subtitle">{t('doctor.emptySubtitle')}</p>
-          <div className="btn-row">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => onNavigate('form')}
-            >
+        <EmptyState
+          title={t('doctor.emptyTitle')}
+          description={t('doctor.emptySubtitle')}
+          action={
+            <Button variant="primary" onClick={() => onNavigate('form')}>
               {t('doctor.openFormBtn')}
-            </button>
-          </div>
-        </div>
+            </Button>
+          }
+        />
       )}
 
       {!isLoadingCases && cases.length > 0 && (
@@ -544,6 +537,16 @@ export function DoctorDashboardScreen({
             const patientReadings = item.userId
               ? readingsByUserId[item.userId] ?? []
               : []
+            const pulseBars = patientReadings
+              .filter((r) => r.kind === 'pulse')
+              .slice(-6)
+              .map((r) => ({
+                label: new Date(r.createdAt).toLocaleDateString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                }),
+                value: r.value,
+              }))
             const isLoadingPatientReadings =
               Boolean(item.userId) && loadingReadingsUserId === item.userId
             const patientReadingsError = readingsErrorByCaseId[item.id]
@@ -551,14 +554,14 @@ export function DoctorDashboardScreen({
               ? prakritiByUserId[item.userId]
               : undefined
             const prakritiBadge = patientPrakriti ? (
-              <span className="badge badge-green">
+              <Badge tone="prakriti">
                 {t('doctor.prakritiBadge', {
                   dominant: t(DOMINANT_KEY_MAP[patientPrakriti.dominant]),
                   vata: patientPrakriti.vata,
                   pitta: patientPrakriti.pitta,
                   kapha: patientPrakriti.kapha,
                 })}
-              </span>
+              </Badge>
             ) : undefined
             return (
               <CaseDetailsCard
@@ -568,26 +571,24 @@ export function DoctorDashboardScreen({
               >
                 <div className="stack-sm">
                   <div className="btn-row">
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
+                    <Button
+                      variant="secondary"
                       disabled={isSummarizing}
                       onClick={() => void handleSummarize(item.id)}
                     >
                       {isSummarizing
                         ? t('doctor.summarizingBtn')
                         : t('doctor.summarizeBtn')}
-                    </button>
+                    </Button>
                     {item.userId && (
-                      <button
-                        type="button"
-                        className="btn btn-subtle"
+                      <Button
+                        variant="subtle"
                         onClick={() => void handleToggleReadings(item)}
                       >
                         {isReadingsOpen
                           ? t('doctor.hideReadingsBtn')
                           : t('doctor.viewReadingsBtn')}
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -609,16 +610,23 @@ export function DoctorDashboardScreen({
                       )}
 
                       {patientReadingsError && (
-                        <div className="notice-box" role="alert">
+                        <Notice tone="warn" role="alert">
                           {patientReadingsError}
-                        </div>
+                        </Notice>
                       )}
 
                       {!isLoadingPatientReadings && !patientReadingsError && (
-                        <ReadingsChartsPanel
-                          readings={patientReadings}
-                          emptyMessage={t('readings.doctorEmpty')}
-                        />
+                        <>
+                          <SimpleBarChart
+                            title={t('doctor.pulseMiniTitle')}
+                            items={pulseBars}
+                            emptyLabel={t('doctor.pulseMiniEmpty')}
+                          />
+                          <ReadingsChartsPanel
+                            readings={patientReadings}
+                            emptyMessage={t('readings.doctorEmpty')}
+                          />
+                        </>
                       )}
                     </div>
                   )}
@@ -630,18 +638,16 @@ export function DoctorDashboardScreen({
                       aria-label="AI summary draft"
                     >
                       <div className="reply-header">
-                        <span className="badge badge-demo">
-                          {t('doctor.aiLabel')}
-                        </span>
+                        <Badge tone="demo">{t('doctor.aiLabel')}</Badge>
                       </div>
                       <div>{renderAiSummary(summary)}</div>
                     </div>
                   )}
 
                   {summaryError && (
-                    <div className="notice-box" role="alert">
+                    <Notice tone="warn" role="alert">
                       {summaryError}
-                    </div>
+                    </Notice>
                   )}
                 </div>
 
@@ -650,45 +656,39 @@ export function DoctorDashboardScreen({
                   onSubmit={(e) => void handleReplySubmit(e, item.id)}
                   noValidate
                 >
-                  <label htmlFor={`reply-${item.id}`} className="field-label">
-                    {t('doctor.writeReplyLabel')}
-                  </label>
-                  <textarea
-                    id={`reply-${item.id}`}
-                    rows={2}
-                    className={`text-area${error ? ' has-error' : ''}`}
-                    placeholder={t('doctor.replyPlaceholder')}
-                    value={draft}
-                    disabled={isSending}
-                    onChange={(e) => {
-                      setDrafts((prev) => ({
-                        ...prev,
-                        [item.id]: e.target.value,
-                      }))
-                      if (error) {
-                        setReplyErrors((prev) => {
-                          const next = { ...prev }
-                          delete next[item.id]
-                          return next
-                        })
-                      }
-                    }}
-                  />
-                  {error && (
-                    <span className="field-error" role="status">
-                      {error}
-                    </span>
-                  )}
-                  <div className="btn-row">
-                    <button
-                      type="submit"
-                      className="btn btn-primary"
+                  <Field
+                    label={t('doctor.writeReplyLabel')}
+                    htmlFor={`reply-${item.id}`}
+                    error={error}
+                  >
+                    <textarea
+                      id={`reply-${item.id}`}
+                      rows={2}
+                      className={`text-area${error ? ' has-error' : ''}`}
+                      placeholder={t('doctor.replyPlaceholder')}
+                      value={draft}
                       disabled={isSending}
-                    >
+                      onChange={(e) => {
+                        setDrafts((prev) => ({
+                          ...prev,
+                          [item.id]: e.target.value,
+                        }))
+                        if (error) {
+                          setReplyErrors((prev) => {
+                            const next = { ...prev }
+                            delete next[item.id]
+                            return next
+                          })
+                        }
+                      }}
+                    />
+                  </Field>
+                  <div className="btn-row">
+                    <Button type="submit" variant="primary" disabled={isSending}>
                       {isSending
                         ? t('doctor.sendingReplyBtn')
                         : t('doctor.sendReplyBtn')}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               </CaseDetailsCard>

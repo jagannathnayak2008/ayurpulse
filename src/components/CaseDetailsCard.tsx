@@ -2,6 +2,7 @@ import { ReactNode } from 'react'
 import { TranslationKey } from '../i18n/en'
 import { useTranslation } from '../i18n/useTranslation'
 import { IntakeCase, WarningKey } from '../types/case'
+import { Badge, Card, Notice } from './ui'
 
 interface CaseDetailsCardProps {
   intakeCase: IntakeCase
@@ -32,9 +33,7 @@ export function CaseDetailsCard({
   const { t } = useTranslation()
 
   return (
-    <article
-      className={`case-card stack-md${intakeCase.isUrgent ? ' is-urgent' : ''}`}
-    >
+    <Card urgent={intakeCase.isUrgent} className="stack-md">
       <div className="case-header">
         <div className="stack-sm">
           <h3 className="section-title">{intakeCase.patientName}</h3>
@@ -54,26 +53,22 @@ export function CaseDetailsCard({
         <div className="btn-row">
           {headerBadge}
           {intakeCase.isUrgent ? (
-            <span className="badge badge-emergency">
-              {t('card.urgentBadge')}
-            </span>
+            <Badge tone="danger">{t('card.urgentBadge')}</Badge>
           ) : (
-            <span className="badge badge-green">
-              {t('card.noWarningBadge')}
-            </span>
+            <Badge tone="health">{t('card.noWarningBadge')}</Badge>
           )}
         </div>
       </div>
 
       {intakeCase.warnings.length > 0 && (
-        <div className="emergency-box">
+        <Notice tone="emergency" role="alert">
           <strong>{t('card.warningsTicked')}</strong>{' '}
           {intakeCase.warnings
             .map((key) =>
               WARNING_KEY_MAP[key] ? t(WARNING_KEY_MAP[key]) : key
             )
             .join(', ')}
-        </div>
+        </Notice>
       )}
 
       <div>
@@ -90,7 +85,7 @@ export function CaseDetailsCard({
             {intakeCase.replies.map((reply) => (
               <div key={reply.id} className="reply-item">
                 <div className="reply-header">
-                  <span className="badge badge-demo">{reply.label}</span>
+                  <Badge tone="demo">{reply.label}</Badge>
                   <span className="muted-text">
                     {formatTimestamp(reply.createdAt)}
                   </span>
@@ -103,6 +98,6 @@ export function CaseDetailsCard({
       )}
 
       {children}
-    </article>
+    </Card>
   )
 }

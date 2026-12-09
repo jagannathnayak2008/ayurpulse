@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PrakritiSummaryCard } from '../../components/PrakritiSummaryCard'
+import { Button, Card, Notice, PageHeader } from '../../components/ui'
 import { useTranslation } from '../../i18n/useTranslation'
 import { savePrakritiResult } from '../../services/caseService'
 import { DoshaType, ScreenId } from '../../types/case'
@@ -85,12 +86,12 @@ export function PrakritiQuizScreen({ onNavigate }: PrakritiQuizScreenProps) {
   if (result) {
     return (
       <div className="stack-lg">
-        <div className="stack-sm">
-          <h1 className="page-title">{t('prakriti.resultTitle')}</h1>
-          <p className="page-subtitle">{t('prakriti.subtitle')}</p>
-        </div>
+        <PageHeader
+          title={t('prakriti.resultTitle')}
+          subtitle={t('prakriti.subtitle')}
+        />
 
-        <section className="card stack-lg">
+        <Card className="stack-lg">
           <PrakritiSummaryCard
             vata={result.vata}
             pitta={result.pitta}
@@ -99,40 +100,32 @@ export function PrakritiQuizScreen({ onNavigate }: PrakritiQuizScreenProps) {
           />
 
           {isSaving && (
-            <div className="notice-box" role="status">
+            <Notice tone="info" role="status">
               {t('prakriti.saving')}
-            </div>
+            </Notice>
           )}
 
           {saveDone && (
-            <div className="notice-box" role="status">
+            <Notice tone="info" role="status">
               {t('prakriti.savedNote')}
-            </div>
+            </Notice>
           )}
 
           {saveError && (
-            <div className="notice-box" role="alert">
+            <Notice tone="warn" role="alert">
               {t('prakriti.saveError', { error: saveError })}
-            </div>
+            </Notice>
           )}
 
           <div className="btn-row">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleRetake}
-            >
+            <Button variant="primary" onClick={handleRetake}>
               {t('prakriti.retakeBtn')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => onNavigate('records')}
-            >
+            </Button>
+            <Button variant="secondary" onClick={() => onNavigate('records')}>
               {t('prakriti.viewRecordsBtn')}
-            </button>
+            </Button>
           </div>
-        </section>
+        </Card>
       </div>
     )
   }
@@ -141,16 +134,11 @@ export function PrakritiQuizScreen({ onNavigate }: PrakritiQuizScreenProps) {
 
   return (
     <div className="stack-lg">
-      <div className="stack-sm">
-        <h1 className="page-title">{t('prakriti.title')}</h1>
-        <p className="page-subtitle">{t('prakriti.subtitle')}</p>
-      </div>
+      <PageHeader title={t('prakriti.title')} subtitle={t('prakriti.subtitle')} />
 
-      <div className="notice-box" role="note">
-        {t('prakriti.disclaimer')}
-      </div>
+      <Notice tone="info">{t('prakriti.disclaimer')}</Notice>
 
-      <section className="card stack-lg">
+      <Card className="stack-lg">
         <div className="stack-sm">
           <div className="case-header">
             <span className="field-label">
@@ -202,25 +190,23 @@ export function PrakritiQuizScreen({ onNavigate }: PrakritiQuizScreenProps) {
         )}
 
         <div className="btn-row">
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
+            variant="secondary"
             disabled={stepIndex === 0}
             onClick={handleBack}
           >
             {t('prakriti.back')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
+          </Button>
+          <Button
+            variant="primary"
             onClick={() => void handleNextOrFinish()}
           >
             {stepIndex === totalQuestions - 1
               ? t('prakriti.finish')
               : t('prakriti.next')}
-          </button>
+          </Button>
         </div>
-      </section>
+      </Card>
     </div>
   )
 }

@@ -339,6 +339,60 @@ export const en = {
   'doctor.hideReadingsBtn': 'Hide readings',
   'doctor.readingsTitle': 'Patient Readings (Read-only)',
   'doctor.readingsLoading': 'Loading patient readings...',
+  'doctor.pulseMiniTitle': 'Pulse (recent readings, demo data)',
+  'doctor.pulseMiniEmpty': 'No pulse readings yet.',
+
+  'landing.emergencyBtn': 'Emergency: call 112',
+
+  'nav.more': 'More',
+
+  'shell.offlineBanner':
+    'Offline. Changes will wait until you are back online.',
+  'shell.moreTitle': 'More options',
+  'shell.closeMore': 'Close',
+  'shell.previewRoleLabel': 'Preview as role',
+  'shell.previewNotice':
+    'Layout preview. Real access is still enforced by the database.',
+
+  'roles.patient': 'Patient',
+  'roles.doctor': 'Doctor',
+  'roles.pharmacy': 'Pharmacy',
+  'roles.farmer': 'Farmer',
+  'roles.buyer': 'Buyer',
+  'roles.health_worker': 'Health worker',
+  'roles.admin': 'Admin',
+
+  'sections.health': 'Health',
+  'sections.cases': 'Cases',
+  'sections.quickmeds': 'QuickMeds',
+  'sections.agri': 'Agri',
+  'sections.marketplace': 'Marketplace',
+  'sections.platform': 'Platform',
+
+  'planned.badge': 'Planned module',
+  'planned.goHome': 'Back to Health Home',
+  'planned.pharmacyTitle': 'QuickMeds Pharmacy Orders',
+  'planned.pharmacyDesc':
+    'Incoming prescription orders, stock levels, and delivery status are planned for Phase 2. Layout preview only.',
+  'planned.farmerTitle': 'Agri Plant & Leaf Tools',
+  'planned.farmerDesc':
+    'Plant guidance, leaf scanner, and produce listings for farmers are planned for Phases 3–4. Layout preview only.',
+  'planned.buyerTitle': 'Ayurvedic Produce Marketplace',
+  'planned.buyerDesc':
+    'Browse produce, quality checks, and buyer inquiries are planned for Phase 4. Layout preview only.',
+  'planned.healthWorkerTitle': 'Health Worker Field Queue',
+  'planned.healthWorkerDesc':
+    'Assisted intake, village patient lists, and offline sync queue are planned for Phase 5. Layout preview only.',
+  'planned.adminTitle': 'Platform Admin & Logs',
+  'planned.adminDesc':
+    'Impact dashboard, activity/consent logs, and role management are planned for Phase 5. Layout preview only.',
+  'app.navLabel': 'Primary navigation',
+  'shell.soonBadge': 'Soon',
+  'nav.pharmacy': 'Pharmacy orders',
+  'nav.agri': 'Plant & leaf tools',
+  'nav.marketplace': 'Produce market',
+  'nav.fieldQueue': 'Field queue',
+  'nav.admin': 'Admin & logs',
 } as const
 
 export type TranslationKey = keyof typeof en

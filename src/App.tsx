@@ -1,42 +1,72 @@
-import { useState } from 'react'
-import { Layout } from './components/Layout'
-import { DoctorDashboardScreen } from './features/doctor/DoctorDashboardScreen'
-import { UrgentHelpScreen } from './features/emergency/UrgentHelpScreen'
-import { CaseSavedScreen } from './features/intake/CaseSavedScreen'
-import { PatientFormScreen } from './features/intake/PatientFormScreen'
-import { LandingScreen } from './features/landing/LandingScreen'
-import { PrakritiQuizScreen } from './features/prakriti/PrakritiQuizScreen'
-import { MyReadingsScreen } from './features/readings/MyReadingsScreen'
-import { MyRecordsScreen } from './features/records/MyRecordsScreen'
+import { useMemo, useState } from 'react'
+import { ModuleRuntimeProvider } from './app/ModuleRuntimeContext'
+import type { UserRole } from './app/moduleTypes'
+import { getDefaultRouteForRole, getModulesForRole } from './app/registry'
+import { Shell } from './components/Shell'
 import { LanguageProvider } from './i18n/useTranslation'
 import { ensurePatientSessionAndSaveCase } from './services/caseService'
-import { IntakeCase, NewCaseInput, ScreenId, WarningKey } from './types/case'
+import type { IntakeCase, NewCaseInput, ScreenId, WarningKey } from './types/case'
 
-export function App() {
-  const [screen, setScreen] = useState<ScreenId>('landing')
+const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
+
+function AppContent() {
+  const [previewRole, setPreviewRole] = useState<UserRole>('patient')
+  const [route, setRoute] = useState<string>('landing')
   const [lastSavedCase, setLastSavedCase] = useState<IntakeCase | null>(null)
   const [urgentWarnings, setUrgentWarnings] = useState<WarningKey[]>([])
   const [urgentTerms, setUrgentTerms] = useState<string[]>([])
   const [isOutOfScopeEscalation, setIsOutOfScopeEscalation] = useState(false)
   const [urgentCaseSaved, setUrgentCaseSaved] = useState(false)
 
-  const handleNavigate = (nextScreen: ScreenId) => {
-    setScreen(nextScreen)
+  const roleModules = useMemo(
+    () => getModulesForRole(previewRole, IS_DEMO_MODE),
+    [previewRole]
+  )
+
+  const handleRoleChange = (nextRole: UserRole) => {
+    setPreviewRole(nextRole)
+    const nextModules = getModulesForRole(nextRole, IS_DEMO_MODE)
+    const stillVisible = nextModules.some(
+      (mod) => mod.route === route && mod.showInNav !== false
+    )
+    if (!stillVisible) {
+      setRoute(getDefaultRouteForRole(nextRole, IS_DEMO_MODE))
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleNavigate = (nextScreen: ScreenId | string) => {
+    if (
+      IS_DEMO_MODE &&
+      nextScreen === 'doctor' &&
+      !roleModules.some((mod) => mod.route === 'doctor')
+    ) {
+      setPreviewRole('doctor')
+      setRoute('doctor')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+
+    const existsInRole = roleModules.some((mod) => mod.route === nextScreen)
+    setRoute(
+      existsInRole
+        ? nextScreen
+        : getDefaultRouteForRole(previewRole, IS_DEMO_MODE)
+    )
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const handleSubmitCase = async (input: NewCaseInput) => {
     const created = await ensurePatientSessionAndSaveCase(input)
-
     if (created.isUrgent) {
       setUrgentWarnings(created.warnings)
       setUrgentTerms([])
       setIsOutOfScopeEscalation(false)
       setUrgentCaseSaved(true)
-      setScreen('urgent')
+      setRoute('urgent')
     } else {
       setLastSavedCase(created)
-      setScreen('saved')
+      setRoute('saved')
     }
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -46,7 +76,7 @@ export function App() {
     setUrgentTerms([])
     setIsOutOfScopeEscalation(false)
     setUrgentCaseSaved(caseSaved)
-    setScreen('urgent')
+    setRoute('urgent')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -55,59 +85,52 @@ export function App() {
     setUrgentTerms(terms)
     setIsOutOfScopeEscalation(true)
     setUrgentCaseSaved(false)
-    setScreen('urgent')
+    setRoute('urgent')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const handleBackFromUrgent = () => {
+    const hasForm = roleModules.some((mod) => mod.route === 'form')
+    setRoute(hasForm ? 'form' : getDefaultRouteForRole(previewRole, IS_DEMO_MODE))
+  }
+
+  const activeModule =
+    roleModules.find((mod) => mod.route === route) ?? roleModules[0]
+
   return (
-    <LanguageProvider>
-      <Layout currentScreen={screen} onNavigate={handleNavigate}>
-        {screen === 'landing' && (
-          <LandingScreen onNavigate={handleNavigate} />
-        )}
-
-        {screen === 'form' && (
-          <PatientFormScreen
-            onSubmitCase={handleSubmitCase}
-            onOpenUrgent={handleOpenUrgent}
-            onEscalateEmergencyText={handleEscalateEmergencyText}
-          />
-        )}
-
-        {screen === 'urgent' && (
-          <UrgentHelpScreen
-            warnings={urgentWarnings}
-            emergencyTerms={urgentTerms}
-            isOutOfScopeEscalation={isOutOfScopeEscalation}
-            caseSaved={urgentCaseSaved}
-            onBack={() => handleNavigate('form')}
-            onOpenDoctor={() => handleNavigate('doctor')}
-          />
-        )}
-
-        {screen === 'saved' && (
-          <CaseSavedScreen
-            savedCase={lastSavedCase}
-            onNavigate={handleNavigate}
-          />
-        )}
-
-        {screen === 'prakriti' && (
-          <PrakritiQuizScreen onNavigate={handleNavigate} />
-        )}
-
-        {screen === 'readings' && <MyReadingsScreen />}
-
-        {screen === 'records' && (
-          <MyRecordsScreen onNavigate={handleNavigate} />
-        )}
-
-        {screen === 'doctor' && (
-          <DoctorDashboardScreen onNavigate={handleNavigate} />
-        )}
-      </Layout>
-    </LanguageProvider>
+    <ModuleRuntimeProvider
+      value={{
+        activeRoute: activeModule?.route ?? route,
+        navigate: handleNavigate,
+        lastSavedCase,
+        urgentWarnings,
+        urgentTerms,
+        isOutOfScopeEscalation,
+        urgentCaseSaved,
+        submitCase: handleSubmitCase,
+        openUrgent: handleOpenUrgent,
+        escalateEmergencyText: handleEscalateEmergencyText,
+        backFromUrgent: handleBackFromUrgent,
+      }}
+    >
+      <Shell
+        modules={roleModules}
+        activeRoute={activeModule?.route ?? route}
+        onNavigate={handleNavigate}
+        role={previewRole}
+        onRoleChange={handleRoleChange}
+        isDemoMode={IS_DEMO_MODE}
+      >
+        {activeModule ? activeModule.element : null}
+      </Shell>
+    </ModuleRuntimeProvider>
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
+  )
+}

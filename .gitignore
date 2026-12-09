@@ -1,6 +1,7 @@
 .agents
 .env
 .env.*
+!.env.example
 node_modules
 dist
 *.local

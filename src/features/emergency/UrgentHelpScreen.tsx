@@ -1,6 +1,6 @@
-import { TranslationKey } from '../../i18n/en'
 import { useTranslation } from '../../i18n/useTranslation'
-import { WarningKey } from '../../types/case'
+import type { WarningKey } from '../../types/case'
+import { Badge, Button, Notice, PageHeader } from '../../components/ui'
 
 interface UrgentHelpScreenProps {
   warnings: WarningKey[]
@@ -11,10 +11,15 @@ interface UrgentHelpScreenProps {
   onOpenDoctor: () => void
 }
 
-const WARNING_KEY_MAP: Record<WarningKey, TranslationKey> = {
-  chestPain: 'warnings.chestPain',
-  severeBreathing: 'warnings.severeBreathing',
-  fainting: 'warnings.fainting',
+function getWarningLabelKey(warning: WarningKey) {
+  switch (warning) {
+    case 'chestPain':
+      return 'warnings.chestPain' as const
+    case 'severeBreathing':
+      return 'warnings.severeBreathing' as const
+    case 'fainting':
+      return 'warnings.fainting' as const
+  }
 }
 
 export function UrgentHelpScreen({
@@ -27,64 +32,51 @@ export function UrgentHelpScreen({
 }: UrgentHelpScreenProps) {
   const { t } = useTranslation()
 
-  return (
-    <section className="emergency-screen stack-lg" role="alert">
-      <div className="stack-sm">
-        <span
-          className="badge badge-emergency"
-          style={{ alignSelf: 'flex-start' }}
-        >
-          {t('urgent.badge')}
-        </span>
-        <h1 className="page-title">{t('urgent.title')}</h1>
-        <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600 }}>
-          {isOutOfScopeEscalation
-            ? t('urgent.outOfScope')
-            : t('urgent.defaultMessage')}
-        </p>
-      </div>
+  const indicators = [
+    ...warnings.map((w) => t(getWarningLabelKey(w))),
+    ...emergencyTerms,
+  ]
 
-      {(warnings.length > 0 || emergencyTerms.length > 0) && (
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            border: '1px solid #dc2626',
-            borderRadius: '10px',
-            padding: '0.9rem 1rem',
-          }}
-        >
+  return (
+    <section className="emergency-screen stack-lg" aria-live="assertive">
+      <PageHeader
+        title={t('urgent.title')}
+        actions={<Badge tone="danger">{t('urgent.badge')}</Badge>}
+      />
+
+      <p style={{ margin: 0, fontWeight: 500 }}>
+        {isOutOfScopeEscalation ? t('urgent.outOfScope') : t('urgent.defaultMessage')}
+      </p>
+
+      {indicators.length > 0 && (
+        <div className="stack-sm">
           <strong>{t('urgent.indicatorsTitle')}</strong>
-          <ul style={{ margin: '0.45rem 0 0', paddingLeft: '1.25rem' }}>
-            {warnings.map((key) => (
-              <li key={key}>
-                {WARNING_KEY_MAP[key] ? t(WARNING_KEY_MAP[key]) : key}
-              </li>
+          <div className="btn-row">
+            {indicators.map((item) => (
+              <Badge key={item} tone="danger">
+                {item}
+              </Badge>
             ))}
-            {emergencyTerms.map((term) => (
-              <li key={term}>{term}</li>
-            ))}
-          </ul>
+          </div>
         </div>
       )}
 
-      {caseSaved && <p style={{ margin: 0 }}>{t('urgent.savedNote')}</p>}
+      {caseSaved && (
+        <Notice tone="warn" role="status">
+          {t('urgent.savedNote')}
+        </Notice>
+      )}
 
       <div className="btn-row">
-        <a href="tel:112" className="btn btn-emergency">
+        <a className="ui-btn ui-btn-md ui-btn-danger" href="tel:112">
           {t('urgent.call112')}
         </a>
-        <button type="button" className="btn btn-secondary" onClick={onBack}>
+        <Button variant="secondary" onClick={onBack}>
           {t('urgent.back')}
-        </button>
-        {caseSaved && (
-          <button
-            type="button"
-            className="btn btn-subtle"
-            onClick={onOpenDoctor}
-          >
-            {t('urgent.viewDoctor')}
-          </button>
-        )}
+        </Button>
+        <Button variant="subtle" onClick={onOpenDoctor}>
+          {t('urgent.viewDoctor')}
+        </Button>
       </div>
     </section>
   )
